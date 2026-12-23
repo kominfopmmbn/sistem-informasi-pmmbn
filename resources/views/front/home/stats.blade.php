@@ -39,7 +39,7 @@
         align-items: center;
         gap: 8px;
         background: #ffffff;
-        color: #8c1c03;
+        color: var(--brand-color);
         font-weight: 700;
         font-size: 0.9rem;
         padding: 12px 26px;
@@ -49,7 +49,7 @@
         transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
     .stats-pill-btn:hover {
-        color: #6e1502;
+        color: var(--brand-dark);
         background: #fff7f5;
         transform: translateY(-2px);
         box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);

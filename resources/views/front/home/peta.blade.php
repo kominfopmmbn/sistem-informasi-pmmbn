@@ -22,7 +22,7 @@
             <div class="col-12 col-md-4">
                 <a href="{{ url('/statistik?tab=wilayah') }}" class="sebaran-card h-100">
                     <div class="sebaran-card-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c81e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/>
                             <circle cx="12" cy="10" r="2.5"/>
                         </svg>
@@ -39,7 +39,7 @@
             <div class="col-12 col-md-4">
                 <a href="{{ url('/statistik?tab=kampus') }}" class="sebaran-card h-100">
                     <div class="sebaran-card-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c81e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 3 2 8l10 5 10-5-10-5z"/>
                             <path d="M2 13l10 5 10-5M2 17.5 12 22l10-4.5"/>
                         </svg>
@@ -56,7 +56,7 @@
             <div class="col-12 col-md-4">
                 <a href="{{ url('/statistik?tab=anggota') }}" class="sebaran-card h-100">
                     <div class="sebaran-card-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#c81e1e" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                             <path d="M12 2l3 6.5 7 .9-5.1 4.9 1.3 7L12 17.8 5.8 21.3l1.3-7L2 9.4l7-.9L12 2z"/>
                         </svg>
                     </div>
@@ -115,12 +115,13 @@
     }
     .sebaran-card:hover {
         color: inherit;
-        border-color: #c81e1e;
+        border-color: var(--brand-color);
         box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
         transform: translateY(-2px);
     }
     .sebaran-card-icon {
         flex-shrink: 0;
+        color: var(--brand-color);
         margin-top: 2px;
     }
     .sebaran-card-title {
@@ -139,7 +140,7 @@
         margin-top: auto;
         font-size: 0.8rem;
         font-weight: 700;
-        color: #8c1c03;
+        color: var(--brand-color);
     }
 
     /* Map container & reset button */
@@ -172,7 +173,7 @@
     }
     .sebaran-map-reset:hover {
         background: #f8fafc;
-        color: #8c1c03;
+        color: var(--brand-color);
     }
 
     /* Pill provinsi */
@@ -183,7 +184,7 @@
     .province-pill {
         position: relative;
         transform: translate(-50%, -50%);
-        background: #8c1c03;
+        background: var(--brand-color);
         color: #ffffff;
         border: 2.5px solid #ffffff;
         border-radius: 50px;
@@ -203,11 +204,11 @@
         transform: translate(-50%, -50%) scale(1.05);
     }
     .province-pill.sel {
-        box-shadow: 0 0 0 3px #f59e0b, 0 6px 18px rgba(140, 28, 3, 0.45);
+        box-shadow: 0 0 0 3px var(--brand-gold), 0 6px 18px rgba(139, 21, 21, 0.45);
         transform: translate(-50%, -50%) scale(1.06);
     }
     .province-count {
-        background: #f59e0b;
+        background: var(--brand-gold);
         color: #78350f;
         border-radius: 20px;
         padding: 1px 7px;
@@ -275,7 +276,7 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #8c1c03;
+        background: var(--brand-color);
         color: #ffffff;
         padding: 10px 18px;
         border-radius: 8px;
@@ -286,7 +287,7 @@
         transition: background 0.15s ease;
     }
     .sebaran-strip-btn:hover {
-        background: #6e1502;
+        background: var(--brand-dark);
         color: #ffffff;
     }
     .sebaran-note {
@@ -404,7 +405,7 @@
     // IKON SVG
     // ================================================
     var pinMiniSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
-    var pinRedSvg  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px" aria-hidden="true"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+    var pinRedSvg  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--brand-color);flex-shrink:0;margin-top:2px" aria-hidden="true"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
     var campusSvg  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="M2 13l10 5 10-5M2 17.5 12 22l10-4.5"/></svg>';
 
     function buatIconPin(warna) {

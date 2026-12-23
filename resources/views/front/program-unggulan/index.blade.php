@@ -149,7 +149,7 @@
     }
 
     .custom-card:hover .custom-card-title {
-        color: #8b1515;
+        color: var(--brand-color);
     }
 
     .card-text-custom {
@@ -162,13 +162,13 @@
     .custom-card-cta {
         font-size: 0.85rem;
         font-weight: 600;
-        color: #8b1515;
+        color: var(--brand-color);
     }
 
     /* Styling untuk Tombol Panah */
     .btn-arrow {
-        border: 1px solid #8b1515;
-        color: #8b1515;
+        border: 1px solid var(--brand-color);
+        color: var(--brand-color);
         border-radius: 50%;
         width: 38px;
         height: 38px;
@@ -181,7 +181,7 @@
     }
 
     .custom-card:hover .btn-arrow {
-        background-color: #8b1515;
+        background-color: var(--brand-color);
         color: #ffffff;
     }
 
