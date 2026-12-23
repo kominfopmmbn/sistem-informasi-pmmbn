@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**Sistem Informasi PMMBN** — a Laravel 13 / PHP 8.3 information system for a student organisation: public member self-registration (with email-OTP verification), an admin panel for curating members and content, KTA (member ID-card, "Kartu Tanda Anggota") generation with QR codes, and a CMS for articles/documents. UI text, enum labels, and code comments are in **Indonesian**; app config defaults to `en` with `id_ID` faker locale.
+**Sistem Informasi PMMBN** — a Laravel 13 / PHP 8.3 information system for a student organisation: public member self-registration (with email-OTP verification), an admin panel for curating members and content, KTA (member ID-card, "Kartu Tanda Anggota") generation with QR codes, and a CMS for articles/documents. UI text, enum labels, and code comments are in **Indonesian**; app locale defaults to `id` with `id_ID` faker locale.
 
 ## Commands
 

@@ -21,7 +21,7 @@
                         <span class="article-author">Oleh {{ $article->author }}</span>
                         <span class="article-meta-sep">•</span>
                     @endif
-                    <span class="article-date">{{ $article->published_at->format('d F Y') }}</span>
+                    <span class="article-date">{{ $article->published_at->translatedFormat('d F Y') }}</span>
                 </p>
             </div>
         </div>
