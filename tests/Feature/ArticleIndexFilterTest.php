@@ -63,4 +63,10 @@ class ArticleIndexFilterTest extends TestCase
             ->assertSee('Banjir Bandang')
             ->assertDontSee('Panen Raya');
     }
+
+    public function test_article_root_redirects_to_berita_category(): void
+    {
+        $this->get('/article')
+            ->assertRedirect(route('article.index', 'berita'));
+    }
 }
