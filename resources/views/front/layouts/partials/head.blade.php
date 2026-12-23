@@ -23,6 +23,7 @@
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <meta property="og:image" content="@yield('og_image', asset('assets-front-pages/img/og-default.jpg'))">
     <meta name="twitter:card" content="summary_large_image">
+    @stack('meta')
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="{{ asset('assets/img/favicon/pmmbn.ico') }}" />

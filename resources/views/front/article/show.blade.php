@@ -12,6 +12,28 @@
 @section('og_type', 'article')
 @section('og_image', $article->getFirstMediaUrl(\App\Models\Article::COVER_COLLECTION))
 
+@php
+    $articleSchema = array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'NewsArticle',
+        'headline' => $article->title,
+        'description' => $metaDescription,
+        'image' => [$article->getFirstMediaUrl(\App\Models\Article::COVER_COLLECTION)],
+        'datePublished' => $article->published_at->toAtomString(),
+        'dateModified' => $article->updated_at->toAtomString(),
+        'author' => filled($article->author) ? ['@type' => 'Person', 'name' => $article->author] : null,
+        'publisher' => [
+            '@type' => 'Organization',
+            'name' => 'PMMBN',
+            'logo' => ['@type' => 'ImageObject', 'url' => asset('assets/img/logo/pmmbn.png')],
+        ],
+        'mainEntityOfPage' => route('article.show', $article->slug),
+    ]);
+@endphp
+@push('meta')
+    <script type="application/ld+json">@json($articleSchema)</script>
+@endpush
+
 @section('content')
     <main class="container my-5">
         @if ($article->hasMedia(\App\Models\Article::COVER_COLLECTION))

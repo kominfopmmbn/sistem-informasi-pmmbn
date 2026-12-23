@@ -111,4 +111,18 @@ class SeoTest extends TestCase
 
         $this->assertSame(1, substr_count($html, '<h1'));
     }
+
+    public function test_article_has_news_article_json_ld(): void
+    {
+        $article = $this->publishedArticle();
+
+        $html = $this->get(route('article.show', $article->slug))->assertOk()->getContent();
+
+        preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $match);
+        $schema = json_decode($match[1] ?? '', true);
+
+        $this->assertSame('NewsArticle', $schema['@type'] ?? null);
+        $this->assertSame('Judul Uji', $schema['headline']);
+        $this->assertArrayNotHasKey('author', $schema);
+    }
 }
