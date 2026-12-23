@@ -68,11 +68,19 @@
 
                         <div class="share-sidebar">
                             <span class="fw-bold d-block mb-3" style="font-size: 0.9rem;">Share</span>
+                            @php
+                                $shareUrl = urlencode(route('article.show', $article->slug));
+                                $shareText = urlencode($article->title);
+                            @endphp
                             <div class="share-icons">
-                                <a href="#"><i class="bi bi-instagram"></i></a>
-                                <a href="#"><i class="bi bi-twitter-x"></i></a>
-                                <a href="#"><i class="bi bi-facebook"></i></a>
-                                <a href="#"><i class="bi bi-whatsapp"></i></a>
+                                <button type="button" id="copyArticleLink" data-url="{{ route('article.show', $article->slug) }}"
+                                    aria-label="Salin link" title="Salin link"><i class="bi bi-link-45deg"></i></button>
+                                <a href="https://twitter.com/intent/tweet?url={{ $shareUrl }}&text={{ $shareText }}"
+                                    target="_blank" rel="noopener" aria-label="Bagikan ke X"><i class="bi bi-twitter-x"></i></a>
+                                <a href="https://www.facebook.com/sharer/sharer.php?u={{ $shareUrl }}"
+                                    target="_blank" rel="noopener" aria-label="Bagikan ke Facebook"><i class="bi bi-facebook"></i></a>
+                                <a href="https://wa.me/?text={{ $shareText }}%20{{ $shareUrl }}"
+                                    target="_blank" rel="noopener" aria-label="Bagikan ke WhatsApp"><i class="bi bi-whatsapp"></i></a>
                             </div>
                         </div>
                     </div>
@@ -92,3 +100,15 @@
         </div>
     </main>
 @endsection
+
+@push('scripts')
+    <script>
+        document.getElementById('copyArticleLink')?.addEventListener('click', function () {
+            const button = this;
+            navigator.clipboard?.writeText(button.dataset.url).then(function () {
+                button.innerHTML = '<i class="bi bi-check2"></i>';
+                setTimeout(function () { button.innerHTML = '<i class="bi bi-link-45deg"></i>'; }, 2000);
+            });
+        });
+    </script>
+@endpush

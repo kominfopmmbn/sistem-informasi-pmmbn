@@ -55,6 +55,18 @@ class ArticleShowTest extends TestCase
             ->assertSee('placeholder-article.jpg', false);
     }
 
+    public function test_show_renders_share_links_for_article_url(): void
+    {
+        $article = $this->publishedArticle();
+        $encodedUrl = urlencode(route('article.show', $article->slug));
+
+        $this->get(route('article.show', $article->slug))
+            ->assertOk()
+            ->assertSee('https://www.facebook.com/sharer/sharer.php?u='.$encodedUrl, false)
+            ->assertSee('https://wa.me/?text=judul-uji%20'.$encodedUrl, false)
+            ->assertSee('id="copyArticleLink"', false);
+    }
+
     public function test_show_does_not_touch_updated_at_or_updated_by(): void
     {
         $editor = User::factory()->create();
