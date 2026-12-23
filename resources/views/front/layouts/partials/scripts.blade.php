@@ -1,7 +1,6 @@
 <!-- SCRIPT -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-<script src="{{ asset('assets/vendor/libs/moment/moment.js') }}"></script>
 <script>
     // Initialize Animations
     AOS.init({
@@ -12,9 +11,9 @@
 <script>
     (function() {
         var overlay = document.getElementById('page-transition-overlay');
-        var hasNavigated = false;
-        var bounceDuration = 1500;
-        var transitionFlagKey = 'frontTransitionFromClick';
+        // Loader hanya muncul jika halaman tujuan belum datang setelah jeda ini (navigasi lambat).
+        var showDelay = 300;
+        var showTimer = null;
 
         if (!overlay) {
             return;
@@ -36,22 +35,8 @@
             overlay.setAttribute('aria-hidden', 'true');
         }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            var skipIntroFromNavigation = sessionStorage.getItem(transitionFlagKey) === '1';
-            if (skipIntroFromNavigation) {
-                sessionStorage.removeItem(transitionFlagKey);
-                hideOverlay();
-                return;
-            }
-
-            showOverlay(true);
-            window.setTimeout(function() {
-                hideOverlay();
-            }, bounceDuration + 80);
-        });
-
         document.addEventListener('click', function(event) {
-            if (hasNavigated || event.defaultPrevented || event.button !== 0) {
+            if (showTimer || event.defaultPrevented || event.button !== 0) {
                 return;
             }
 
@@ -88,18 +73,19 @@
                 return;
             }
 
-            event.preventDefault();
-            hasNavigated = true;
-            sessionStorage.setItem(transitionFlagKey, '1');
-            showOverlay(true);
-
-            window.setTimeout(function() {
-                window.location.assign(destination.href);
-            }, 180);
+            // Navigasi dibiarkan jalan langsung; jika halaman tujuan cepat, timer hilang bersama halaman ini.
+            showTimer = window.setTimeout(function() {
+                if (event.defaultPrevented) {
+                    showTimer = null;
+                    return;
+                }
+                showOverlay(true);
+            }, showDelay);
         });
 
         window.addEventListener('pageshow', function() {
-            hasNavigated = false;
+            window.clearTimeout(showTimer);
+            showTimer = null;
             hideOverlay();
         });
     })();

@@ -725,7 +725,7 @@ footer .bi:hover {
     display: flex;
     align-items: center;
     background: linear-gradient(to right, rgba(0, 0, 0, 0.695), rgba(0, 100, 150, 0.2)),
-        url('../img/download-hero.png') center/cover no-repeat;
+        url('../img/download-hero.jpg') center/cover no-repeat;
     color: white;
     padding: 3rem;
 }
@@ -990,7 +990,7 @@ footer .bi:hover {
 
 .page-tentang .tentang-hero-section {
     position: relative;
-    background: url('../img/kta-hero.png') no-repeat center center;
+    background: url('../img/kta-hero.jpg') no-repeat center center;
     background-size: cover;
     height: 400px;
     border-radius: 20px;

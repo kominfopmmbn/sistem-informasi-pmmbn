@@ -70,7 +70,7 @@
     <section class="container my-5 py-5">
         <div class="row align-items-center">
             <div class="col-lg-5" data-aos="zoom-in-right" data-aos-duration="1000">
-                <img src="../../assets-front-pages/img/ketum.png"
+                <img src="../../assets-front-pages/img/ketum.jpg"
                     class="visi-misi-img shadow" alt="Ketua/Tokoh PMMBN">
             </div>
 

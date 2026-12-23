@@ -28,8 +28,8 @@ class HomePageController extends Controller
 
         $heroSlides = [
             asset('assets-front-pages/img/bg-hero-home.JPG'),
-            asset('assets-front-pages/img/download-hero.png'),
-            asset('assets-front-pages/img/kta-hero.png'),
+            asset('assets-front-pages/img/download-hero.jpg'),
+            asset('assets-front-pages/img/kta-hero.jpg'),
             asset('assets-front-pages/img/fotbar-hero.JPG'),
         ];
 

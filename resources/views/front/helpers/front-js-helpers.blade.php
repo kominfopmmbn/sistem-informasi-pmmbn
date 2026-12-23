@@ -1,16 +1,7 @@
-{{-- Utilitas JS front: tambahkan method ke window.FrontHelpers. Beberapa butuh pustaka (contoh: formatNewsDate butuh moment) — panggil setelah script dependensi di layout. --}}
+{{-- Utilitas JS front: tambahkan method ke window.FrontHelpers. Jika butuh pustaka, panggil setelah script dependensi di layout. --}}
 <script>
     (function () {
         window.FrontHelpers = window.FrontHelpers || {};
-
-        // Butuh: moment (ISO/Laravel, dll. → "07 July 2025")
-        FrontHelpers.formatNewsDate = function (publishedAt) {
-            if (publishedAt == null || publishedAt === "") {
-                return "—";
-            }
-            const m = moment(publishedAt);
-            return m.isValid() ? m.format("DD MMMM YYYY") : "—";
-        };
 
         // Potong string untuk kartu ringkas; ellipsis hanya jika melebihi maxLength
         FrontHelpers.truncate = function (text, maxLength, ifNull = "") {
