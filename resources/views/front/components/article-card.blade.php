@@ -23,7 +23,7 @@
 <div @class([$columnClass])>
     <a href="{{ $url }}" class="news-card text-decoration-none text-reset d-block h-100">
         <div class="news-img-wrapper">
-            <img src="{{ $img }}" alt="{{ $article->title }}">
+            <img loading="lazy" src="{{ $img }}" alt="{{ $article->title }}">
         </div>
         <div class="news-meta">
             <p class="news-date mb-0">{{ $dateLabel }}</p>

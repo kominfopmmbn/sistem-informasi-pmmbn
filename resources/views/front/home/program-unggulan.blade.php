@@ -27,7 +27,7 @@
             <div class="row g-0 align-items-stretch">
                 <div class="col-lg-6">
                     <div class="program-showcase-image">
-                        <img id="programShowcaseImg" src="{{ $showcaseCover }}"
+                        <img loading="lazy" id="programShowcaseImg" src="{{ $showcaseCover }}"
                             alt="Dokumentasi Program PMMBN" class="w-100 h-100 object-fit-cover">
                     </div>
                 </div>

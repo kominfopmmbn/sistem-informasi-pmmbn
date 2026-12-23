@@ -9,7 +9,7 @@
                     data-bs-target="#videoModal"
                     onclick="document.getElementById('ytFrame').src='https://www.youtube.com/embed/awd9QeAiQGA?autoplay=1&rel=0'">
 
-                    <img class="img-fluid rounded w-100" src="https://img.youtube.com/vi/awd9QeAiQGA/maxresdefault.jpg"
+                    <img loading="lazy" class="img-fluid rounded w-100" src="https://img.youtube.com/vi/awd9QeAiQGA/maxresdefault.jpg"
                         alt="Thumbnail Video"
                         onerror="this.src='https://img.youtube.com/vi/awd9QeAiQGA/hqdefault.jpg'" />
 

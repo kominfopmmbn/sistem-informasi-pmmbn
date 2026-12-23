@@ -81,7 +81,7 @@
                         <span class="sidebar-title">{{ $article->category->title }} Lainnya</span>
                         @foreach ($relatedArticles as $relatedArticle)
                             <a href="{{ route('article.show', $relatedArticle->slug) }}" class="sidebar-item">
-                                <img src="{{ $relatedArticle->getFirstMediaUrl(\App\Models\Article::COVER_COLLECTION) }}"
+                                <img loading="lazy" src="{{ $relatedArticle->getFirstMediaUrl(\App\Models\Article::COVER_COLLECTION) }}"
                                      alt="{{ $relatedArticle->title }}">
                                 <span class="sidebar-item-title">{{ \Illuminate\Support\Str::limit($relatedArticle->title, 60) }}</span>
                             </a>

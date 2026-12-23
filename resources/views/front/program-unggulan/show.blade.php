@@ -94,7 +94,7 @@
                                     <div class="swiper-wrapper">
                                         @foreach ($gallery as $image)
                                             <div class="swiper-slide d-flex align-items-center justify-content-center">
-                                                <img src="{{ $image->getUrl() }}" alt="" class="galeri-slide-img">
+                                                <img loading="lazy" src="{{ $image->getUrl() }}" alt="" class="galeri-slide-img">
                                             </div>
                                         @endforeach
                                     </div>
@@ -122,7 +122,7 @@
                         <a href="{{ route('program-unggulan.show', $other->slug) }}"
                             class="prog-card d-flex align-items-start gap-3 p-3 rounded-3 border bg-white text-decoration-none">
                             <div class="prog-img-wrapper">
-                                <img src="{{ $otherCover ?: 'https://placehold.co/300x180/e0e0e0/555555?text=Program' }}"
+                                <img loading="lazy" src="{{ $otherCover ?: 'https://placehold.co/300x180/e0e0e0/555555?text=Program' }}"
                                     alt="{{ $other->title }}" class="w-100 h-100 object-fit-cover">
                             </div>
                             <div class="flex-grow-1">
