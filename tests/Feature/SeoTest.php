@@ -104,4 +104,11 @@ class SeoTest extends TestCase
             ->assertSee('<loc>'.route('article.index', 'berita').'</loc>', false)
             ->assertDontSee('artikel-draf');
     }
+
+    public function test_home_has_single_h1(): void
+    {
+        $html = $this->get(route('home.index'))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, '<h1'));
+    }
 }
