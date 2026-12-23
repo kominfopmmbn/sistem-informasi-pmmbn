@@ -8,6 +8,7 @@ use App\Http\Controllers\LookupController;
 use App\Http\Controllers\MemberActivationPageController;
 use App\Http\Controllers\ProgramPageController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\StatistikController;
 
 Route::prefix('select')
     ->name('select.')
@@ -62,4 +63,7 @@ Route::prefix('program-unggulan')
         Route::get('/', [ProgramPageController::class, 'index'])->name('index');
         Route::get('/{slug}', [ProgramPageController::class, 'show'])->name('show');
     });
+
+Route::get('/statistik', [StatistikController::class, 'index'])->name('statistik.index');
+Route::get('/statistik/detail', [StatistikController::class, 'detail'])->name('statistik.detail');
 
