@@ -64,7 +64,7 @@ class ArticleShowTest extends TestCase
             ->assertOk()
             ->assertSee('https://www.facebook.com/sharer/sharer.php?u='.$encodedUrl, false)
             ->assertSee('https://wa.me/?text=judul-uji%20'.$encodedUrl, false)
-            ->assertSee('id="copyArticleLink"', false);
+            ->assertSee('id="shareArticle"', false);
     }
 
     public function test_show_does_not_touch_updated_at_or_updated_by(): void

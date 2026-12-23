@@ -73,8 +73,8 @@
                                 $shareText = urlencode($article->title);
                             @endphp
                             <div class="share-icons">
-                                <button type="button" id="copyArticleLink" data-url="{{ route('article.show', $article->slug) }}"
-                                    aria-label="Salin link" title="Salin link"><i class="bi bi-link-45deg"></i></button>
+                                <button type="button" id="shareArticle" data-url="{{ route('article.show', $article->slug) }}"
+                                    data-title="{{ $article->title }}" aria-label="Salin link" title="Salin link"><i class="bi bi-link-45deg"></i></button>
                                 <a href="https://twitter.com/intent/tweet?url={{ $shareUrl }}&text={{ $shareText }}"
                                     target="_blank" rel="noopener" aria-label="Bagikan ke X"><i class="bi bi-twitter-x"></i></a>
                                 <a href="https://www.facebook.com/sharer/sharer.php?u={{ $shareUrl }}"
@@ -103,12 +103,29 @@
 
 @push('scripts')
     <script>
-        document.getElementById('copyArticleLink')?.addEventListener('click', function () {
-            const button = this;
-            navigator.clipboard?.writeText(button.dataset.url).then(function () {
-                button.innerHTML = '<i class="bi bi-check2"></i>';
-                setTimeout(function () { button.innerHTML = '<i class="bi bi-link-45deg"></i>'; }, 2000);
+        (function () {
+            const button = document.getElementById('shareArticle');
+            if (!button) return;
+
+            // Web Share API (umumnya di HP): buka menu share sistem (Instagram DM, Telegram, dst).
+            // Tanpa dukungan (umumnya desktop): tetap salin link.
+            const canShare = typeof navigator.share === 'function';
+            if (canShare) {
+                button.innerHTML = '<i class="bi bi-share"></i>';
+                button.setAttribute('aria-label', 'Bagikan');
+                button.setAttribute('title', 'Bagikan');
+            }
+
+            button.addEventListener('click', function () {
+                if (canShare) {
+                    navigator.share({ title: button.dataset.title, url: button.dataset.url }).catch(function () {});
+                    return;
+                }
+                navigator.clipboard?.writeText(button.dataset.url).then(function () {
+                    button.innerHTML = '<i class="bi bi-check2"></i>';
+                    setTimeout(function () { button.innerHTML = '<i class="bi bi-link-45deg"></i>'; }, 2000);
+                });
             });
-        });
+        })();
     </script>
 @endpush
