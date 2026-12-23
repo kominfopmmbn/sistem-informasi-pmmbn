@@ -84,4 +84,24 @@ class SeoTest extends TestCase
             ->assertOk()
             ->assertSee('<link rel="canonical" href="'.url('/article/berita').'">', false);
     }
+
+    public function test_sitemap_lists_published_articles_only(): void
+    {
+        $article = $this->publishedArticle();
+        Article::query()->create([
+            'category_id' => $article->category_id,
+            'title' => 'Draf',
+            'slug' => 'artikel-draf',
+            'content' => '<p>draf</p>',
+            'published_at' => now(),
+            'is_draft' => true,
+        ]);
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/xml')
+            ->assertSee('<loc>'.route('article.show', 'judul-uji').'</loc>', false)
+            ->assertSee('<loc>'.route('article.index', 'berita').'</loc>', false)
+            ->assertDontSee('artikel-draf');
+    }
 }
