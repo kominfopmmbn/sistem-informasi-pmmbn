@@ -37,6 +37,24 @@ class ArticleShowTest extends TestCase
         $this->assertSame(2, $article->fresh()->views_count);
     }
 
+    public function test_show_without_cover_hides_hero_and_uses_placeholder_for_related(): void
+    {
+        $article = $this->publishedArticle();
+        Article::query()->create([
+            'category_id' => $article->category_id,
+            'title' => 'artikel-terkait',
+            'slug' => 'artikel-terkait',
+            'content' => '<p>konten</p>',
+            'published_at' => now()->subDay(),
+            'is_draft' => false,
+        ]);
+
+        $this->get(route('article.show', $article->slug))
+            ->assertOk()
+            ->assertDontSee('hero-img', false)
+            ->assertSee('placeholder-article.jpg', false);
+    }
+
     public function test_show_does_not_touch_updated_at_or_updated_by(): void
     {
         $editor = User::factory()->create();

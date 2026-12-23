@@ -10,8 +10,7 @@
     use Illuminate\Support\Str;
 
     $url = route('article.show', $article->slug);
-    $coverUrl = $article->getFirstMediaUrl(Article::COVER_COLLECTION) ?: null;
-    $img = $coverUrl ?: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=700&q=80';
+    $img = $article->getFirstMediaUrl(Article::COVER_COLLECTION);
     $dateLabel = $article->published_at
         ? $article->published_at->locale(app()->getLocale())->translatedFormat('d F Y')
         : '—';

@@ -4,12 +4,14 @@
 
 @section('content')
     <main class="container my-5">
-        <div class="row justify-content-center mb-4" data-aos="fade-down" data-aos-duration="800">
-            <div class="col-lg-10">
-                <img src="{{ $article->getFirstMediaUrl(\App\Models\Article::COVER_COLLECTION) }}"
-                    alt="Hero Banner" class="hero-img shadow-sm">
+        @if ($article->hasMedia(\App\Models\Article::COVER_COLLECTION))
+            <div class="row justify-content-center mb-4" data-aos="fade-down" data-aos-duration="800">
+                <div class="col-lg-10">
+                    <img src="{{ $article->getFirstMediaUrl(\App\Models\Article::COVER_COLLECTION) }}"
+                        alt="Hero Banner" class="hero-img shadow-sm">
+                </div>
             </div>
-        </div>
+        @endif
 
         <div class="row justify-content-center text-center mb-5" data-aos="fade-up" data-aos-duration="600" data-aos-delay="200">
             <div class="col-lg-8">
