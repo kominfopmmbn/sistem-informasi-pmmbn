@@ -29,7 +29,7 @@
             <li class="menu-item {{ request()->routeIs('admin.articles.*') ? 'active' : '' }}">
                 <a href="{{ route('admin.articles.index') }}" class="menu-link">
                     <i class="menu-icon tf-icons bx bx-news"></i>
-                    <div>Berita & Opini</div>
+                    <div>Artikel</div>
                 </a>
             </li>
         @endcan
@@ -43,20 +43,38 @@
             </li>
         @endcan
 
-        @can('org_regions.view')
-            <li class="menu-item {{ request()->routeIs('admin.org-regions.*') ? 'active' : '' }}">
-                <a href="{{ route('admin.org-regions.index') }}" class="menu-link">
-                    <i class="menu-icon tf-icons bx bx-map"></i>
-                    <div>Wilayah Organisasi</div>
-                </a>
-            </li>
-        @endcan
-
         @can('colleges.view')
             <li class="menu-item {{ request()->routeIs('admin.colleges.*') ? 'active' : '' }}">
                 <a href="{{ route('admin.colleges.index') }}" class="menu-link">
                     <i class="menu-icon tf-icons bx bx-building-house"></i>
                     <div>Perguruan Tinggi</div>
+                </a>
+            </li>
+        @endcan
+
+        @can('regional-leaders.view')
+            <li class="menu-item {{ request()->routeIs('admin.regional-leaders.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.regional-leaders.index') }}" class="menu-link">
+                    <i class="menu-icon tf-icons bx bx-id-card"></i>
+                    <div>Pimpinan Wilayah</div>
+                </a>
+            </li>
+        @endcan
+
+        @can('programs.view')
+            <li class="menu-item {{ request()->routeIs('admin.programs.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.programs.index') }}" class="menu-link">
+                    <i class="menu-icon tf-icons bx bx-star"></i>
+                    <div>Program Unggulan</div>
+                </a>
+            </li>
+        @endcan
+
+        @can('banners.view')
+            <li class="menu-item {{ request()->routeIs('admin.banners.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.banners.index') }}" class="menu-link">
+                    <i class="menu-icon tf-icons bx bx-image"></i>
+                    <div>Banner</div>
                 </a>
             </li>
         @endcan

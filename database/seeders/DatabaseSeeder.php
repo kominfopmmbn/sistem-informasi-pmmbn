@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             ProvincesSeeder::class,
             CitiesSeeder::class,
+            CollegeSeeder::class,
             DistrictsSeeder::class,
             VillagesSeeder::class,
         ]);
@@ -40,6 +41,7 @@ class DatabaseSeeder extends Seeder
         $this->call(TagSeeder::class);
         $this->call(ArticleSeeder::class);
         $this->call(DocumentSeeder::class);
+        $this->call(ProgramSeeder::class);
         User::factory(30)->create();
     }
 }

@@ -4,10 +4,8 @@
         <div class="row g-4 mb-4">
             <div class="col-lg-4">
                 <div class="d-flex align-items-center mb-3">
-                    <div class="bg-brand text-white rounded-circle d-flex align-items-center justify-content-center me-2"
-                        style="width: 35px; height: 35px;">
-                        <i class="bi bi-people-fill"></i>
-                    </div>
+                    <img src="{{ asset('assets/img/logo/pmmbn.png') }}" alt="Logo PMMBN" width="35" height="35"
+                        class="d-inline-block align-text-top me-2">
                     <span class="fw-bold fs-6">PMMBN</span>
                 </div>
                 <p class="small text-white-50">Menyatukan langkah, mengabdi untuk negeri. Bersama kita wujudkan
@@ -16,10 +14,13 @@
             <div class="col-lg-2 col-6">
                 <h6 class="fw-bold mb-3">Tentang</h6>
                 <ul class="list-unstyled small text-white-50">
-                    <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Profil</a>
+                    <li class="mb-2"><a href="{{ route('about.profil-organisasi') }}" class="text-white-50 text-decoration-none">Profil</a>
                     </li>
-                    <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Visi &
-                            Misi</a></li>
+                    <li class="mb-2">
+                        <a href="#" class="text-white-50 text-decoration-none">
+                            Visi & Misi
+                        </a>
+                    </li>
                     <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Struktur</a>
                     </li>
                     <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Karir</a>
@@ -29,12 +30,21 @@
             <div class="col-lg-2 col-6">
                 <h6 class="fw-bold mb-3">Layanan</h6>
                 <ul class="list-unstyled small text-white-50">
-                    <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">Program
-                            Unggulan</a></li>
-                    <li class="mb-2"><a href="#"
-                            class="text-white-50 text-decoration-none">Pendaftaran</a></li>
-                    <li class="mb-2"><a href="#"
-                            class="text-white-50 text-decoration-none">Verifikasi</a></li>
+                    <li class="mb-2">
+                        <a href="{{ route('program-unggulan.index') }}" class="text-white-50 text-decoration-none">
+                            Program Unggulan
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="#" class="text-white-50 text-decoration-none">
+                            Pendaftaran
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="{{ route('about.member-activation.index') }}" class="text-white-50 text-decoration-none">
+                            Verifikasi
+                        </a>
+                    </li>
                     <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">FAQ</a></li>
                 </ul>
             </div>
@@ -51,7 +61,7 @@
         </div>
         <hr class="border-secondary">
         <div class="text-center small text-white-50 mt-3">
-            &copy; 2024 Gerakan Pemuda Mahasiswa. All rights reserved.
+            &copy; Pergerakan Mahasiswa Moderasi Beragama 2026. All rights reserved.
         </div>
     </div>
 </footer>

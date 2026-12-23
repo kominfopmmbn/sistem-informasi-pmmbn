@@ -2,9 +2,6 @@
     use App\Enums\Gender;
     use App\Models\Member;
 
-    /** @var \Illuminate\Support\Collection<int, \Laravolt\Indonesia\Models\Province> $provinces */
-    /** @var \Illuminate\Support\Collection<int, \App\Models\OrgRegion> $orgRegions */
-    $provinceCode = old('province_code', isset($member) && $member->placeOfBirthCity ? $member->placeOfBirthCity->province_code : '');
     $placeCode = old('place_of_birth_code', isset($member) ? $member->place_of_birth_code : '');
     $placeName = '';
     if (isset($member) && $member->relationLoaded('placeOfBirthCity') && $member->placeOfBirthCity !== null) {
@@ -13,8 +10,27 @@
         $placeRow = \App\Models\City::query()->where('code', $placeCode)->first();
         $placeName = $placeRow?->name ?? '';
     }
+
+    $villageCode = old('village_code', isset($member) ? $member->village_code : '');
+    $villageName = '';
+    if (isset($member) && $member->relationLoaded('village') && $member->village !== null) {
+        $villageName = $member->village->select_label;
+    } elseif ($villageCode !== null && $villageCode !== '') {
+        $villageRow = \App\Models\Village::query()->with('district.city.province')->where('code', $villageCode)->first();
+        $villageName = $villageRow?->select_label ?? '';
+    }
     $genderOld = old('gender_id', isset($member) && $member->gender_id !== null ? $member->gender_id->value : '');
-    $orgRegionOld = old('org_region_id', isset($member) ? ($member->org_region_id ?? '') : '');
+    $collegeId = old('college_id', isset($member) ? $member->college_id : '');
+    $collegeLabel = '';
+    if ($collegeId !== '' && $collegeId !== null) {
+        if (isset($member) && $member->relationLoaded('college') && $member->college !== null) {
+            $cityName = $member->college->city?->name ?? '—';
+            $provinceName = $member->college->province?->name ?? '—';
+            $collegeLabel = $member->college->name.' — '.$cityName.', '.$provinceName;
+        }
+    }
+    $regionalLeaderId = old('regional_leader_id', isset($member) ? $member->regional_leader_id : '');
+    $regionalLeaders = \App\Models\RegionalLeader::query()->orderBy('name')->get();
     $existingSupportingCount = isset($member)
         ? $member->getMedia(Member::SUPPORTING_DOCUMENTS_COLLECTION)->count()
         : 0;
@@ -38,7 +54,8 @@
         <label class="form-label" for="member_nim">NIM</label>
         <input type="text" name="nim" id="member_nim"
             class="form-control @error('nim') is-invalid @enderror"
-            value="{{ old('nim', isset($member) ? $member->nim : '') }}" maxlength="255" autocomplete="off">
+            value="{{ old('nim', isset($member) ? $member->nim : '') }}" maxlength="255" autocomplete="off"
+            placeholder="Masukkan NIM">
         @error('nim')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
@@ -47,7 +64,8 @@
         <label class="form-label" for="member_email">Email</label>
         <input type="email" name="email" id="member_email"
             class="form-control @error('email') is-invalid @enderror"
-            value="{{ old('email', isset($member) ? $member->email : '') }}" maxlength="255" autocomplete="email">
+            value="{{ old('email', isset($member) ? $member->email : '') }}" maxlength="255" autocomplete="email"
+            placeholder="contoh@email.com">
         @error('email')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
@@ -57,50 +75,20 @@
         <input type="text" name="full_name" id="member_full_name"
             class="form-control @error('full_name') is-invalid @enderror"
             value="{{ old('full_name', isset($member) ? $member->full_name : '') }}" maxlength="255"
-            autocomplete="name">
+            autocomplete="name" placeholder="Masukkan nama lengkap">
         @error('full_name')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
     <div class="col-12 col-md-6">
-        <label class="form-label" for="member_nickname">Nama panggilan</label>
-        <input type="text" name="nickname" id="member_nickname"
-            class="form-control @error('nickname') is-invalid @enderror"
-            value="{{ old('nickname', isset($member) ? $member->nickname : '') }}" maxlength="255" autocomplete="nickname">
-        @error('nickname')
-            <div class="invalid-feedback">{{ $message }}</div>
-        @enderror
-    </div>
-
-    <div class="col-12 col-md-6">
-        <label class="form-label" for="member_province_code">Provinsi tempat lahir</label>
-        <div class="select2-primary @error('province_code') is-invalid @enderror">
-            <div class="position-relative w-100">
-                <select name="province_code" id="member_province_code"
-                    class="select2 form-select @error('province_code') is-invalid @enderror"
-                    data-placeholder="Pilih provinsi (opsional)">
-                    <option value=""></option>
-                    @foreach ($provinces as $province)
-                        <option value="{{ $province->code }}" @selected((string) $provinceCode === (string) $province->code)>
-                            {{ $province->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        @error('province_code')
-            <div class="invalid-feedback d-block">{{ $message }}</div>
-        @enderror
-    </div>
-    <div class="col-12 col-md-6">
-        <label class="form-label" for="member_place_of_birth_code">Kota / kabupaten tempat lahir</label>
+        <label class="form-label" for="member_place_of_birth_code">Tempat Lahir</label>
         <div class="select2-primary @error('place_of_birth_code') is-invalid @enderror">
             <div class="position-relative w-100">
                 <select name="place_of_birth_code" id="member_place_of_birth_code"
                     class="select2 form-select @error('place_of_birth_code') is-invalid @enderror"
                     data-search-url="{{ route('select.cities') }}"
-                    data-placeholder="Pilih kota/kabupaten"
-                    @if ($placeCode !== null && $placeCode !== '') data-initial-code="{{ $placeCode }}" data-initial-name="{{ $placeName }}" @endif
-                    @if (! filled($provinceCode)) disabled @endif>
+                    data-placeholder="Pilih kota/kabupaten (opsional)"
+                    @if ($placeCode !== null && $placeCode !== '') data-initial-code="{{ $placeCode }}" data-initial-name="{{ $placeName }}" @endif>
                     @if ($placeCode !== null && $placeCode !== '')
                         <option value="{{ $placeCode }}" selected>{{ $placeName }}</option>
                     @else
@@ -109,10 +97,6 @@
                 </select>
             </div>
         </div>
-        <p id="member_city_hint"
-            class="form-text text-body-secondary mb-0 @if (filled($provinceCode)) d-none @endif">
-            Pilih provinsi terlebih dahulu untuk memilih kota/kabupaten.
-        </p>
         @error('place_of_birth_code')
             <div class="invalid-feedback d-block">{{ $message }}</div>
         @enderror
@@ -148,32 +132,116 @@
     </div>
 
     <div class="col-12 col-md-6">
-        <label class="form-label" for="member_org_region_id">Wilayah organisasi</label>
-        <div class="select2-primary @error('org_region_id') is-invalid @enderror">
+        <label class="form-label" for="member_phone_number">Nomor telepon</label>
+        <input type="text" name="phone_number" id="member_phone_number"
+            class="form-control @error('phone_number') is-invalid @enderror"
+            value="{{ old('phone_number', isset($member) ? $member->phone_number : '') }}" maxlength="255"
+            autocomplete="tel" placeholder="Contoh: 08123456789">
+        @error('phone_number')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+
+    <div class="col-12 col-md-6">
+        <label class="form-label" for="member_college_id">Perguruan tinggi</label>
+        <div class="select2-primary @error('college_id') is-invalid @enderror">
             <div class="position-relative w-100">
-                <select name="org_region_id" id="member_org_region_id"
-                    class="select2 form-select @error('org_region_id') is-invalid @enderror"
-                    data-placeholder="Pilih (opsional)">
-                    <option value=""></option>
-                    @foreach ($orgRegions as $region)
-                        <option value="{{ $region->id }}" @selected((string) $orgRegionOld === (string) $region->id)>
-                            {{ $region->name }}</option>
-                    @endforeach
+                <select name="college_id" id="member_college_id"
+                    class="select2 form-select @error('college_id') is-invalid @enderror"
+                    data-search-url="{{ route('select.colleges') }}"
+                    data-placeholder="Pilih perguruan tinggi (opsional)">
+                    @if ($collegeId !== '' && $collegeId !== null)
+                        <option value="{{ $collegeId }}" selected>{{ $collegeLabel }}</option>
+                    @else
+                        <option value=""></option>
+                    @endif
                 </select>
             </div>
         </div>
-        @error('org_region_id')
+        @error('college_id')
             <div class="invalid-feedback d-block">{{ $message }}</div>
         @enderror
     </div>
 
     <div class="col-12 col-md-6">
-        <label class="form-label" for="member_phone_number">Nomor telepon</label>
-        <input type="text" name="phone_number" id="member_phone_number"
-            class="form-control @error('phone_number') is-invalid @enderror"
-            value="{{ old('phone_number', isset($member) ? $member->phone_number : '') }}" maxlength="255"
-            autocomplete="tel">
-        @error('phone_number')
+        <label class="form-label" for="member_regional_leader_id">Pimpinan wilayah</label>
+        <div class="select2-primary @error('regional_leader_id') is-invalid @enderror">
+            <div class="position-relative w-100">
+                <select name="regional_leader_id" id="member_regional_leader_id"
+                    class="select2 form-select @error('regional_leader_id') is-invalid @enderror"
+                    data-placeholder="Pilih pimpinan wilayah (opsional)">
+                    <option value=""></option>
+                    @foreach ($regionalLeaders as $rl)
+                        <option value="{{ $rl->id }}" @selected((string) $regionalLeaderId === (string) $rl->id)>{{ $rl->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        @error('regional_leader_id')
+            <div class="invalid-feedback d-block">{{ $message }}</div>
+        @enderror
+    </div>
+
+    <div class="col-12 col-md-6">
+        <label class="form-label" for="member_village_code">Desa / Kelurahan</label>
+        <div class="select2-primary @error('village_code') is-invalid @enderror">
+            <div class="position-relative w-100">
+                <select name="village_code" id="member_village_code"
+                    class="select2 form-select @error('village_code') is-invalid @enderror"
+                    data-search-url="{{ route('select.villages-search') }}"
+                    data-placeholder="Cari desa/kelurahan (nama atau kode pos)"
+                    @if ($villageCode !== null && $villageCode !== '') data-initial-code="{{ $villageCode }}" data-initial-name="{{ $villageName }}" @endif>
+                    @if ($villageCode !== null && $villageCode !== '')
+                        <option value="{{ $villageCode }}" selected>{{ $villageName }}</option>
+                    @else
+                        <option value=""></option>
+                    @endif
+                </select>
+            </div>
+        </div>
+        @error('village_code')
+            <div class="invalid-feedback d-block">{{ $message }}</div>
+        @enderror
+    </div>
+
+    @php
+        $kta = isset($member) ? $member->kta : null;
+        $ktaLocked = $kta !== null && ! $kta->is_manual;
+        $isSpecial = (bool) old('is_special', $kta?->is_manual);
+    @endphp
+    @if ($ktaLocked)
+        <div class="col-12 col-md-6">
+            <label class="form-label" for="member_kta_number">Nomor KTA</label>
+            <input type="text" id="member_kta_number" class="form-control" value="{{ $kta->number }}" disabled>
+            <div class="form-text">Nomor KTA otomatis tidak dapat diubah.</div>
+        </div>
+    @else
+        <div class="col-12">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="is_special" value="1" id="member_is_special"
+                    @checked($isSpecial)>
+                <label class="form-check-label" for="member_is_special">Anggota khusus (input nomor KTA manual)</label>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 @unless ($isSpecial) d-none @endunless" id="member_kta_number_wrapper">
+            <label class="form-label" for="member_kta_number">Nomor KTA</label>
+            <input type="text" name="kta_number" id="member_kta_number"
+                class="form-control @error('kta_number') is-invalid @enderror"
+                value="{{ old('kta_number', $kta?->number) }}" maxlength="255" autocomplete="off"
+                placeholder="Masukkan nomor KTA">
+            @error('kta_number')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+            <div class="form-text">Anggota khusus langsung berstatus terverifikasi.</div>
+        </div>
+    @endif
+
+    <div class="col-12">
+        <label class="form-label" for="member_address">Alamat</label>
+        <textarea name="address" id="member_address" rows="3"
+            class="form-control @error('address') is-invalid @enderror"
+            maxlength="1000" placeholder="Masukkan alamat lengkap">{{ old('address', isset($member) ? $member->address : '') }}</textarea>
+        @error('address')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
@@ -250,5 +318,5 @@
 @push('scripts')
     <script src="{{ asset('assets/vendor/libs/select2/select2.js') }}"></script>
     <script src="{{ asset('assets/vendor/libs/dropzone/dropzone.js') }}"></script>
-    <script src="{{ asset('assets/js/admin-member-form.js') }}"></script>
+    <script src="{{ asset('assets/js/admin-member-form.js') }}?v={{ filemtime(public_path('assets/js/admin-member-form.js')) }}"></script>
 @endpush

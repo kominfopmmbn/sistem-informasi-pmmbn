@@ -2,12 +2,25 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\Gender;
+use App\Enums\MemberActivationStatus;
+use App\Models\College;
+use App\Models\District;
+use App\Models\Member;
 use App\Models\MemberActivation;
+use App\Models\RegionalLeader;
 use App\Models\User;
+use App\Models\Village;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Notification;
+use Laravolt\Indonesia\Models\City;
+use Laravolt\Indonesia\Models\Province;
+use Laravolt\Indonesia\Seeds\CitiesSeeder;
+use Laravolt\Indonesia\Seeds\ProvincesSeeder;
 use Tests\TestCase;
 
 class MemberActivationAdminTest extends TestCase
@@ -20,6 +33,70 @@ class MemberActivationAdminTest extends TestCase
         $this->withoutMiddleware(PreventRequestForgery::class);
         $this->seed(RoleSeeder::class);
         $this->seed(PermissionSeeder::class);
+        $this->seed(ProvincesSeeder::class);
+        $this->seed(CitiesSeeder::class);
+    }
+
+    /** Kecamatan + desa minimal (kode pos di kolom `meta` JSON) untuk memenuhi `exists:villages,code`. */
+    private function sampleVillage(City $city): Village
+    {
+        $district = District::query()->firstOrCreate(
+            ['code' => $city->code.'001'],
+            ['city_code' => $city->code, 'name' => 'KECAMATAN TES'],
+        );
+
+        return Village::query()->firstOrCreate(
+            ['code' => $district->code.'001'],
+            [
+                'district_code' => $district->code,
+                'name' => 'DESA TES',
+                'meta' => ['lat' => '-6.2', 'long' => '106.8', 'pos' => '40123'],
+            ],
+        );
+    }
+
+    /**
+     * Atribut MemberActivation yang LENGKAP (semua kolom wajib selain dokumen pendukung terisi),
+     * sehingga lolos validasi kelengkapan pada aksi "Terima". `accept()` butuh data ini lengkap.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function completeActivationAttributes(array $overrides = []): array
+    {
+        $province = Province::query()->orderBy('id')->firstOrFail();
+        $city = City::query()
+            ->where('province_code', $province->code)
+            ->orderBy('id')
+            ->firstOrFail();
+        $village = $this->sampleVillage($city);
+
+        $college = College::query()->create([
+            'name' => 'Universitas Aktivasi Tes',
+            'province_code' => $province->code,
+            'city_code' => $city->code,
+            'lat' => -6.3612,
+            'long' => 106.8268,
+        ]);
+
+        $regionalLeader = RegionalLeader::query()->create([
+            'code' => 'PW-01',
+            'name' => 'Pimpinan Wilayah Tes',
+        ]);
+
+        return array_merge([
+            'nim' => 'NIM-ACT-1',
+            'full_name' => 'Calon Anggota',
+            'email' => 'calon@example.test',
+            'place_of_birth_code' => $city->code,
+            'date_of_birth' => '1999-05-03',
+            'gender_id' => Gender::MALE->value,
+            'phone_number' => '081234567890',
+            'address' => 'Jl. Kenanga No. 3, Surabaya',
+            'village_code' => $village->code,
+            'college_id' => $college->id,
+            'regional_leader_id' => $regionalLeader->id,
+        ], $overrides);
     }
 
     public function test_edit_page_renders_for_admin(): void
@@ -29,13 +106,245 @@ class MemberActivationAdminTest extends TestCase
         $user->assignRole('Administrator');
         $this->actingAs($user);
 
+        $province = Province::query()->orderBy('id')->firstOrFail();
+        $city = City::query()
+            ->where('province_code', $province->code)
+            ->orderBy('id')
+            ->firstOrFail();
+
+        $college = College::query()->create([
+            'name' => 'Universitas Aktivasi Tes',
+            'province_code' => $province->code,
+            'city_code' => $city->code,
+            'lat' => -6.3612,
+            'long' => 106.8268,
+        ]);
+
         $activation = MemberActivation::withoutEvents(
             fn () => MemberActivation::query()->create([
                 'email' => 'member-activation-test@example.test',
+                'college_id' => $college->id,
             ])
         );
 
         $this->get(route('admin.member-activations.edit', ['member_activation' => $activation]))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Universitas Aktivasi Tes', false);
+    }
+
+    public function test_edit_page_shows_status_verification_history(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['name' => 'Admin Verifikator']);
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        $activation = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create([
+                'full_name' => 'Pemohon Riwayat',
+                'email' => 'riwayat@example.test',
+            ])
+        );
+
+        // Log pertama tanpa pelaku (mensimulasikan pengajuan publik) → tampil "Sistem".
+        // Userstamps dimatikan agar created_by tetap null, meniru alur store publik.
+        $firstLog = $activation->memberActivationStatusLogs()->make([
+            'status_id' => MemberActivationStatus::PENDING->value,
+        ]);
+        $firstLog->stopUserstamping();
+        $firstLog->save();
+        // Log kedua: ditolak oleh admin, dengan catatan.
+        $activation->memberActivationStatusLogs()->create([
+            'status_id' => MemberActivationStatus::REJECTED->value,
+            'notes' => 'Dokumen tidak terbaca',
+            'created_by' => $user->id,
+        ]);
+
+        $this->get(route('admin.member-activations.edit', ['member_activation' => $activation]))
+            ->assertOk()
+            ->assertSee('Riwayat Status Verifikasi', false)
+            ->assertSee(MemberActivationStatus::PENDING->label(), false)
+            ->assertSee(MemberActivationStatus::REJECTED->label(), false)
+            ->assertSee('Dokumen tidak terbaca', false)
+            ->assertSee('Admin Verifikator', false)
+            ->assertSee('Sistem', false);
+    }
+
+    public function test_accept_copies_address_to_new_member(): void
+    {
+        Notification::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        $activation = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create(
+                $this->completeActivationAttributes([
+                    'email' => 'calon@example.test',
+                    'address' => 'Jl. Kenanga No. 3, Surabaya',
+                ])
+            )
+        );
+
+        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+            ->assertRedirect(route('admin.member-activations.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('members', [
+            'member_activation_id' => $activation->id,
+            'email' => 'calon@example.test',
+            'address' => 'Jl. Kenanga No. 3, Surabaya',
+        ]);
+    }
+
+    public function test_accept_invalidates_member_count_cache(): void
+    {
+        Notification::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        $activation = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create($this->completeActivationAttributes())
+        );
+
+        Cache::put(Member::HOME_MEMBER_COUNT_CACHE_KEY, 999, now()->addDay());
+
+        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+            ->assertRedirect(route('admin.member-activations.index'));
+
+        // Cache count basi harus ter-forget setelah anggota baru dibuat (post-commit di accept()).
+        $this->assertTrue(Cache::missing(Member::HOME_MEMBER_COUNT_CACHE_KEY));
+    }
+
+    public function test_accept_copies_village_code_to_new_member(): void
+    {
+        Notification::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        $activation = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create(
+                $this->completeActivationAttributes([
+                    'full_name' => 'Calon Desa',
+                    'email' => 'calon-desa@example.test',
+                ])
+            )
+        );
+
+        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+            ->assertRedirect(route('admin.member-activations.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('members', [
+            'member_activation_id' => $activation->id,
+            'email' => 'calon-desa@example.test',
+            'village_code' => $activation->village_code,
+        ]);
+    }
+
+    public function test_accept_blocked_when_member_activation_incomplete(): void
+    {
+        Notification::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        // Lengkap kecuali Pimpinan wilayah (regional_leader_id) → "Terima" harus diblokir.
+        $activation = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create(
+                $this->completeActivationAttributes(['regional_leader_id' => null])
+            )
+        );
+
+        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+            ->assertSessionHasErrors(['regional_leader_id']);
+
+        // Tidak ada Member (dan KTA) yang dibuat dari aktivasi yang belum lengkap.
+        $this->assertDatabaseMissing('members', [
+            'member_activation_id' => $activation->id,
+        ]);
+    }
+
+    public function test_accept_blocked_when_only_college_other(): void
+    {
+        Notification::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        // Pendaftar memilih "Lainnya": college_id null, hanya college_other terisi.
+        // "Terima" tetap mewajibkan college_id → harus diblokir sampai admin memilih kampus terdaftar.
+        $activation = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create(
+                $this->completeActivationAttributes([
+                    'college_id' => null,
+                    'college_other' => 'Universitas Manual',
+                ])
+            )
+        );
+
+        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+            ->assertSessionHasErrors(['college_id']);
+
+        $this->assertDatabaseMissing('members', [
+            'member_activation_id' => $activation->id,
+        ]);
+    }
+
+    public function test_index_filters_by_current_status(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        // A: status terakhir PENDING.
+        $pending = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create([
+                'full_name' => 'Pemohon Pending Satu',
+                'email' => 'pending-satu@example.test',
+            ])
+        );
+        $pending->memberActivationStatusLogs()->create([
+            'status_id' => MemberActivationStatus::PENDING->value,
+        ]);
+
+        // B: pernah PENDING lalu DITOLAK → status terakhir REJECTED.
+        $rejected = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create([
+                'full_name' => 'Pemohon Tolak Dua',
+                'email' => 'tolak-dua@example.test',
+            ])
+        );
+        $rejected->memberActivationStatusLogs()->create([
+            'status_id' => MemberActivationStatus::PENDING->value,
+        ]);
+        $rejected->memberActivationStatusLogs()->create([
+            'status_id' => MemberActivationStatus::REJECTED->value,
+        ]);
+
+        // Filter PENDING: hanya A (B punya riwayat PENDING tapi status terakhirnya REJECTED).
+        $this->get(route('admin.member-activations.index', ['status' => MemberActivationStatus::PENDING->value]))
+            ->assertOk()
+            ->assertSee('Pemohon Pending Satu', false)
+            ->assertDontSee('Pemohon Tolak Dua', false);
+
+        // Filter REJECTED: hanya B.
+        $this->get(route('admin.member-activations.index', ['status' => MemberActivationStatus::REJECTED->value]))
+            ->assertOk()
+            ->assertSee('Pemohon Tolak Dua', false)
+            ->assertDontSee('Pemohon Pending Satu', false);
     }
 }

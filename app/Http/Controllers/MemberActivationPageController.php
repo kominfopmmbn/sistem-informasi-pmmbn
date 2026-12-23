@@ -7,8 +7,8 @@ use App\Http\Requests\StoreMemberActivationRequest;
 use App\Models\City;
 use App\Models\Member;
 use App\Models\MemberActivation;
+use App\Models\Village;
 use App\Models\MemberActivationEmailOtpVerification;
-use App\Models\OrgRegion;
 use App\Notifications\MemberActivationEmailVerification;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +35,8 @@ class MemberActivationPageController extends Controller
 
             $memberActivation = MemberActivation::query()->with([
                 'placeOfBirthCity.province',
+                'village.district.city.province',
+                'college',
                 'media' => fn ($q) => $q->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION),
             ])->find($memberActivationId);
             if (! $memberActivation || ! $memberActivation->currentStatus?->isRejected()) {
@@ -43,13 +45,32 @@ class MemberActivationPageController extends Controller
         }
 
         $provinces = Province::query()->orderBy('name', 'asc')->get();
-        $orgRegions = OrgRegion::query()->orderBy('name', 'asc')->get();
 
         $placeCode = old('place_of_birth_code', $memberActivation?->place_of_birth_code ?? '');
         $placeName = '';
         if ($placeCode !== '') {
             $placeRow = City::query()->where('code', $placeCode)->first();
             $placeName = $placeRow?->name ?? '';
+        }
+
+        $villageCode = old('village_code', $memberActivation?->village_code ?? '');
+        $villageName = '';
+        if ($villageCode !== '') {
+            $villageRow = Village::query()->with('district.city.province')->where('code', $villageCode)->first();
+            $villageName = $villageRow?->select_label ?? '';
+        }
+
+        $collegeOther = old('college_other', $memberActivation?->college_other ?? '');
+        $collegeIdRaw = old('college_id', $memberActivation?->college_id ?? '');
+        // "Lainnya" bila sentinel terkirim, atau record tersimpan tanpa college_id tapi punya college_other.
+        $collegeIsOther = $collegeIdRaw === 'other'
+            || (($collegeIdRaw === '' || $collegeIdRaw === null) && $collegeOther !== '' && $collegeOther !== null);
+        $collegeId = $collegeIsOther ? '' : $collegeIdRaw;
+        $collegeLabel = '';
+        if ($collegeId !== '' && $collegeId !== null) {
+            if ($memberActivation?->relationLoaded('college') && $memberActivation->college !== null) {
+                $collegeLabel = $memberActivation->college->name;
+            }
         }
 
         $existingSupportingCount = 0;
@@ -74,9 +95,14 @@ class MemberActivationPageController extends Controller
 
         return view('front.about.member-activation', compact(
             'provinces',
-            'orgRegions',
             'placeCode',
             'placeName',
+            'villageCode',
+            'villageName',
+            'collegeId',
+            'collegeLabel',
+            'collegeOther',
+            'collegeIsOther',
             'maxNewSupportingFiles',
             'supportingMaxFileMb',
             'supportingAccept',
@@ -96,9 +122,11 @@ class MemberActivationPageController extends Controller
         );
         MemberController::attachSupportingDocumentsFromRequest($request, $memberActivation);
 
-        $memberActivation->memberActivationStatusLogs()->create([
+        $statusLog = $memberActivation->memberActivationStatusLogs()->make([
             'status_id' => MemberActivationStatus::PENDING->value,
         ]);
+        $statusLog->stopUserstamping();
+        $statusLog->save();
 
         DB::commit();
 

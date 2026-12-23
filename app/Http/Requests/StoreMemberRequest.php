@@ -18,9 +18,10 @@ class StoreMemberRequest extends FormRequest
             'nim' => $this->filled('nim') ? $this->input('nim') : null,
             'email' => $this->filled('email') ? $this->input('email') : null,
             'gender_id' => $this->filled('gender_id') ? $this->input('gender_id') : null,
-            'org_region_id' => $this->filled('org_region_id') ? $this->input('org_region_id') : null,
             'place_of_birth_code' => $this->filled('place_of_birth_code') ? $this->input('place_of_birth_code') : null,
-            'province_code' => $this->filled('province_code') ? $this->input('province_code') : null,
+            'village_code' => $this->filled('village_code') ? $this->input('village_code') : null,
+            'college_id' => $this->filled('college_id') ? $this->input('college_id') : null,
+            'regional_leader_id' => $this->filled('regional_leader_id') ? $this->input('regional_leader_id') : null,
             'date_of_birth' => $this->filled('date_of_birth') ? $this->input('date_of_birth') : null,
         ]);
     }
@@ -32,27 +33,21 @@ class StoreMemberRequest extends FormRequest
 
     public function rules(): array
     {
-        $provinceCode = $this->input('province_code');
-
         return [
             'nim' => ['nullable', 'string', 'max:255', 'unique:members,nim'],
             'full_name' => ['nullable', 'string', 'max:255'],
-            'nickname' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email:rfc', 'max:255', 'unique:members,email'],
-            'province_code' => ['nullable', 'string', 'size:2', 'exists:provinces,code', 'required_with:place_of_birth_code'],
-            'place_of_birth_code' => [
-                'nullable',
-                'string',
-                'size:4',
-                'required_with:province_code',
-                filled($provinceCode)
-                    ? Rule::exists('cities', 'code')->where('province_code', (string) $provinceCode)
-                    : Rule::exists('cities', 'code')->where(static fn ($query) => $query->whereRaw('1 = 0')),
-            ],
+            'place_of_birth_code' => ['nullable', 'string', 'size:4', 'exists:cities,code'],
             'date_of_birth' => ['nullable', 'date'],
             'gender_id' => ['nullable', Rule::enum(Gender::class)],
-            'org_region_id' => ['nullable', 'integer', 'exists:org_regions,id'],
             'phone_number' => ['nullable', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:1000'],
+            'village_code' => ['nullable', 'string', 'size:10', 'exists:villages,code'],
+            'college_id' => ['nullable', 'integer', 'exists:colleges,id'],
+            'regional_leader_id' => ['nullable', 'integer', 'exists:regional_leaders,id'],
+            'is_special' => ['nullable', 'boolean'],
+            // Nomor KTA hanya dipakai bila checkbox "Anggota khusus" dicentang.
+            'kta_number' => ['exclude_unless:is_special,1', 'required', 'string', 'max:255', Rule::unique('kta', 'number')],
             'supporting_documents' => ['nullable', 'array', 'max:'.Member::SUPPORTING_DOCUMENTS_MAX_PER_SUBMIT],
             'supporting_documents.*' => Member::supportingDocumentItemRules(),
         ];
@@ -87,9 +82,9 @@ class StoreMemberRequest extends FormRequest
         ));
     }
 
-    /** Province hanya untuk validasi kota tempat lahir; tidak disimpan. */
+    /** `supporting_documents` (MediaLibrary) & `is_special`/`kta_number` (tabel kta) ditangani terpisah; tidak ikut disimpan ke kolom. */
     public function validatedPersistable(): array
     {
-        return Arr::except($this->validator->validated(), ['province_code', 'supporting_documents']);
+        return Arr::except($this->validator->validated(), ['supporting_documents', 'is_special', 'kta_number']);
     }
 }

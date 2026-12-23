@@ -11,11 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('org_regions', function (Blueprint $table) {
+        Schema::create('regional_leaders', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique();
             $table->string('code')->unique();
+            $table->string('name');
             $table->timestamps();
+            $table->softDeletes();
+            $table->userstamps();
+            $table->userstampSoftDeletes();
         });
     }
 
@@ -24,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('org_regions');
+        Schema::dropIfExists('regional_leaders');
     }
 };

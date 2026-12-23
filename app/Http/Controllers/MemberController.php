@@ -6,10 +6,10 @@ use App\Http\Requests\StoreMemberRequest;
 use App\Http\Requests\UpdateMemberRequest;
 use App\Models\Member;
 use App\Models\MemberActivation;
-use App\Models\OrgRegion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Laravolt\Indonesia\Models\Province;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -20,12 +20,14 @@ class MemberController extends Controller
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
+            'verification' => ['nullable', Rule::in(['verified', 'unverified'])],
         ]);
 
         $q = isset($filters['q']) ? trim((string) $filters['q']) : '';
+        $verification = $filters['verification'] ?? null;
 
         $query = Member::query()
-            ->with(['orgRegion', 'placeOfBirthCity', 'kta'])
+            ->with(['placeOfBirthCity', 'kta', 'college'])
             ->latest('updated_at');
 
         if ($q !== '') {
@@ -37,9 +39,15 @@ class MemberController extends Controller
             });
         }
 
+        if ($verification === 'verified') {
+            $query->whereHas('kta');
+        } elseif ($verification === 'unverified') {
+            $query->whereDoesntHave('kta');
+        }
+
         $members = $query->paginate(15)->withQueryString();
 
-        $filterState = ['q' => $q];
+        $filterState = ['q' => $q, 'verification' => $verification];
 
         return view('admin.members.index', compact('members', 'filterState'));
     }
@@ -47,14 +55,13 @@ class MemberController extends Controller
     public function create(): View
     {
         $provinces = Province::query()->orderBy('name', 'asc')->get();
-        $orgRegions = OrgRegion::query()->orderBy('name', 'asc')->get();
-
-        return view('admin.members.create', compact('provinces', 'orgRegions'));
+        return view('admin.members.create', compact('provinces'));
     }
 
     public function store(StoreMemberRequest $request): RedirectResponse
     {
         $member = Member::query()->create($request->validatedPersistable());
+        $this->syncManualKta(member: $member, ktaNumber: $request->validated('kta_number'));
         $this->attachSupportingDocumentsFromRequest($request, $member);
 
         return redirect()
@@ -62,22 +69,40 @@ class MemberController extends Controller
             ->with('success', 'Anggota berhasil ditambahkan.');
     }
 
+    public function show(Member $member): View
+    {
+        $member->load([
+            'placeOfBirthCity',
+            'village.district.city.province',
+            'college.city',
+            'college.province',
+            'regionalLeader',
+            'kta',
+            'media' => fn ($q) => $q->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION),
+        ]);
+
+        return view('admin.members.show', compact('member'));
+    }
+
     public function edit(Member $member): View
     {
         $member->load([
             'placeOfBirthCity',
-            'orgRegion',
+            'village.district.city.province',
+            'college.city',
+            'college.province',
+            'kta',
             'media' => fn ($q) => $q->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION),
         ]);
         $provinces = Province::query()->orderBy('name', 'asc')->get();
-        $orgRegions = OrgRegion::query()->orderBy('name', 'asc')->get();
 
-        return view('admin.members.edit', compact('member', 'provinces', 'orgRegions'));
+        return view('admin.members.edit', compact('member', 'provinces'));
     }
 
     public function update(UpdateMemberRequest $request, Member $member): RedirectResponse
     {
         $member->update($request->validatedPersistable());
+        $this->syncManualKta(member: $member, ktaNumber: $request->validated('kta_number'));
         $this->attachSupportingDocumentsFromRequest($request, $member);
 
         return redirect()
@@ -92,6 +117,20 @@ class MemberController extends Controller
         return redirect()
             ->route('admin.members.index')
             ->with('success', 'Anggota berhasil dihapus.');
+    }
+
+    /** Nomor KTA manual = anggota khusus (langsung terverifikasi). KTA otomatis tidak bisa diubah. */
+    private function syncManualKta(Member $member, ?string $ktaNumber = null): void
+    {
+        // Kosong / nomor sama = tidak berubah (mengosongkan field tidak menghapus KTA).
+        if ($ktaNumber === null || $ktaNumber === $member->kta?->number) {
+            return;
+        }
+        if ($member->kta !== null && ! $member->kta->is_manual) {
+            return;
+        }
+
+        $member->kta()->updateOrCreate([], ['number' => $ktaNumber, 'is_manual' => true]);
     }
 
     /** Hapus satu lampiran koleksi pendukung (hanya milik anggota ini). */

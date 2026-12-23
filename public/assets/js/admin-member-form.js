@@ -1,5 +1,5 @@
 /**
- * Admin member form: Dropzone dokumen pendukung (sinkron ke input file), Select2 provinsi/kota, gender & wilayah org.
+ * Admin member form: Dropzone dokumen pendukung (sinkron ke input file), Select2 kota tempat lahir & gender.
  */
 'use strict';
 
@@ -23,21 +23,33 @@ var memberSupportingPreviewTemplate = `<div class="dz-preview dz-file-preview">
 $(function () {
   const $form = $('#member-form');
 
+  // Checkbox "Anggota khusus" memunculkan input nomor KTA manual (hanya ada di form master anggota).
+  $('#member_is_special').on('change', function () {
+    $('#member_kta_number_wrapper').toggleClass('d-none', !this.checked);
+  });
+
   if (typeof $.fn.select2 !== 'undefined') {
     const $gender = $('#member_gender_id');
-    const $orgRegion = $('#member_org_region_id');
-    [$gender, $orgRegion].forEach(function ($el) {
-      if (!$el.length) {
-        return;
-      }
-      $el.wrap('<div class="position-relative"></div>');
-      $el.select2({
-        placeholder: $el.data('placeholder') || '—',
+    if ($gender.length) {
+      $gender.wrap('<div class="position-relative"></div>');
+      $gender.select2({
+        placeholder: $gender.data('placeholder') || '—',
         allowClear: true,
-        dropdownParent: $el.parent(),
+        dropdownParent: $gender.parent(),
         width: '100%'
       });
-    });
+    }
+
+    const $regionalLeader = $('#member_regional_leader_id');
+    if ($regionalLeader.length) {
+      $regionalLeader.wrap('<div class="position-relative"></div>');
+      $regionalLeader.select2({
+        placeholder: $regionalLeader.data('placeholder') || '—',
+        allowClear: true,
+        dropdownParent: $regionalLeader.parent(),
+        width: '100%'
+      });
+    }
   }
 
   if (typeof Dropzone !== 'undefined') {
@@ -77,101 +89,122 @@ $(function () {
     }
   }
 
-  const $province = $('#member_province_code');
   const $city = $('#member_place_of_birth_code');
-  const $cityHint = $('#member_city_hint');
-
-  function updateCityHint() {
-    if ($cityHint.length) {
-      $cityHint.toggleClass('d-none', !!$province.val());
+  if ($city.length && typeof $.fn.select2 !== 'undefined') {
+    const searchUrl = $city.data('search-url');
+    if (searchUrl) {
+      $city.wrap('<div class="position-relative"></div>');
+      $city.select2({
+        placeholder: $city.data('placeholder') || 'Pilih kota/kabupaten',
+        allowClear: !$city.prop('required'),
+        dropdownParent: $city.parent(),
+        width: '100%',
+        minimumInputLength: 0,
+        ajax: {
+          url: searchUrl,
+          dataType: 'json',
+          delay: 250,
+          data: function (params) {
+            return {
+              q: params.term,
+              page: params.page || 1
+            };
+          },
+          processResults: function (data) {
+            const rows = (data.results || []).map(function (item) {
+              return { id: item.code, text: item.text };
+            });
+            return {
+              results: rows,
+              pagination: { more: !!(data.pagination && data.pagination.more) }
+            };
+          }
+        }
+      });
     }
   }
 
-  if ($province.length && $city.length && typeof $.fn.select2 !== 'undefined') {
-    const searchUrl = $city.data('search-url');
-    if (searchUrl) {
-      $province.wrap('<div class="position-relative"></div>');
-      $city.wrap('<div class="position-relative"></div>');
-
-      $province.select2({
-        placeholder: $province.data('placeholder') || 'Pilih provinsi',
-        allowClear: true,
-        dropdownParent: $province.parent(),
-        width: '100%'
-      });
-
-      function destroyCity() {
-        if ($city.data('select2')) {
-          $city.select2('destroy');
-        }
-      }
-
-      function syncCityDisabled() {
-        const hasProvince = !!$province.val();
-        $city.prop('disabled', !hasProvince);
-        if (!hasProvince) {
-          $city.val(null);
-        }
-        updateCityHint();
-      }
-
-      function initCitySelect2() {
-        destroyCity();
-        syncCityDisabled();
-        if (!$province.val()) {
-          return;
-        }
-
-        $city.select2({
-          placeholder: $city.data('placeholder') || 'Pilih kota/kabupaten',
-          allowClear: true,
-          dropdownParent: $city.parent(),
-          width: '100%',
-          minimumInputLength: 0,
-          ajax: {
-            url: searchUrl,
-            dataType: 'json',
-            delay: 250,
-            data: function (params) {
-              return {
-                province_code: $province.val(),
-                q: params.term,
-                page: params.page || 1
-              };
-            },
-            processResults: function (data) {
-              const rows = (data.results || []).map(function (item) {
-                return { id: item.code, text: item.text };
-              });
-              return {
-                results: rows,
-                pagination: { more: !!(data.pagination && data.pagination.more) }
-              };
-            }
+  const $village = $('#member_village_code');
+  if ($village.length && typeof $.fn.select2 !== 'undefined') {
+    const villageSearchUrl = $village.data('search-url');
+    if (villageSearchUrl) {
+      $village.wrap('<div class="position-relative"></div>');
+      $village.select2({
+        placeholder: $village.data('placeholder') || 'Cari desa/kelurahan (nama atau kode pos)',
+        allowClear: !$village.prop('required'),
+        dropdownParent: $village.parent(),
+        width: '100%',
+        minimumInputLength: 0,
+        ajax: {
+          url: villageSearchUrl,
+          dataType: 'json',
+          delay: 250,
+          data: function (params) {
+            return {
+              q: params.term,
+              page: params.page || 1
+            };
+          },
+          processResults: function (data) {
+            const rows = (data.results || []).map(function (item) {
+              return { id: item.code, text: item.text };
+            });
+            return {
+              results: rows,
+              pagination: { more: !!(data.pagination && data.pagination.more) }
+            };
           }
-        });
-      }
-
-      $province.on('change', function () {
-        destroyCity();
-        $city.empty().append($('<option></option>', { value: '' }));
-        syncCityDisabled();
-        if ($province.val()) {
-          initCitySelect2();
         }
       });
-
-      if ($form.length) {
-        $form.on('submit', function () {
-          $city.prop('disabled', false);
-        });
-      }
-
-      if ($province.val()) {
-        initCitySelect2();
-      }
-
-      updateCityHint();
     }
+  }
+
+  const $college = $('#member_college_id');
+  if ($college.length && typeof $.fn.select2 !== 'undefined') {
+    const collegeSearchUrl = $college.data('search-url');
+    if (collegeSearchUrl) {
+      $college.wrap('<div class="position-relative"></div>');
+      $college.select2({
+        placeholder: $college.data('placeholder') || 'Pilih perguruan tinggi',
+        allowClear: !$college.prop('required'),
+        dropdownParent: $college.parent(),
+        width: '100%',
+        minimumInputLength: 0,
+        ajax: {
+          url: collegeSearchUrl,
+          dataType: 'json',
+          delay: 250,
+          data: function (params) {
+            return {
+              q: params.term,
+              page: params.page || 1
+            };
+          },
+          processResults: function (data) {
+            const rows = (data.results || []).map(function (item) {
+              return { id: item.id, text: item.text };
+            });
+            return {
+              results: rows,
+              pagination: { more: !!(data.pagination && data.pagination.more) }
+            };
+          }
+        }
+      });
+    }
+  }
+
+  // Toggle input "Nama perguruan tinggi (Lainnya)" — hanya ada di form publik.
+  const $collegeOther = $('#member_college_other');
+  if ($college.length && $collegeOther.length) {
+    const $collegeOtherWrap = $('#member_college_other_wrap');
+    const toggleCollegeOther = () => {
+      const isOther = $college.val() === 'other';
+      $collegeOtherWrap.toggleClass('d-none', !isOther);
+      // Wajib hanya saat "Lainnya" dipilih dan select memang required (form publik).
+      $collegeOther.prop('required', isOther && $college.prop('required'));
+    };
+    $college.on('change', toggleCollegeOther);
+    toggleCollegeOther();
   }
 });

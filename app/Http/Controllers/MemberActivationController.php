@@ -2,20 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Gender;
 use App\Enums\MemberActivationStatus;
 use App\Http\Requests\UpdateMemberRequest;
 use App\Models\Member;
 use App\Models\MemberActivation;
-use App\Models\OrgRegion;
 use App\Notifications\MemberActivationAccepted;
 use App\Notifications\MemberActivationRejected;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Laravolt\Indonesia\Models\Province;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -27,12 +28,16 @@ class MemberActivationController extends Controller
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::in(array_column(MemberActivationStatus::cases(), 'value'))],
         ]);
 
         $q = isset($filters['q']) ? trim((string) $filters['q']) : '';
+        $status = isset($filters['status']) && $filters['status'] !== ''
+            ? MemberActivationStatus::from((int) $filters['status'])
+            : null;
 
         $query = MemberActivation::query()
-            ->with(['orgRegion', 'placeOfBirthCity', 'currentStatus'])
+            ->with(['placeOfBirthCity', 'currentStatus', 'college'])
             ->latest('updated_at');
 
         if ($q !== '') {
@@ -44,9 +49,14 @@ class MemberActivationController extends Controller
             });
         }
 
+        if ($status !== null) {
+            // Cocokkan status TERAKHIR (log terbaru), bukan sekadar pernah berstatus tsb.
+            $query->currentStatusIs($status);
+        }
+
         $members = $query->paginate(15)->withQueryString();
 
-        $filterState = ['q' => $q];
+        $filterState = ['q' => $q, 'status' => $status?->value];
 
         return view('admin.member-activations.index', compact('members', 'filterState'));
     }
@@ -56,16 +66,18 @@ class MemberActivationController extends Controller
     {
         $member_activation->load([
             'placeOfBirthCity',
-            'orgRegion',
+            'village.district.city.province',
+            'college.city',
+            'college.province',
             'media' => fn ($q) => $q->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION),
+            'memberActivationStatusLogs' => fn ($q) => $q->orderBy('id'),
+            'memberActivationStatusLogs.createdBy',
         ]);
         $provinces = Province::query()->orderBy('name', 'asc')->get();
-        $orgRegions = OrgRegion::query()->orderBy('name', 'asc')->get();
 
         return view('admin.member-activations.edit', [
             'member' => $member_activation,
             'provinces' => $provinces,
-            'orgRegions' => $orgRegions,
         ]);
     }
 
@@ -125,7 +137,7 @@ class MemberActivationController extends Controller
     public function getSuggestionMember(MemberActivation $member_activation, Request $request)
     {
         $members = Member::query()
-            ->with(['orgRegion'])
+            ->with(['college', 'placeOfBirthCity'])
             ->when(! $request->input('search.value'), function ($query) use ($member_activation) {
                 $query->where('nim', $member_activation->nim);
                 $query->orWhere('email', $member_activation->email);
@@ -136,7 +148,7 @@ class MemberActivationController extends Controller
             ->editColumn('date_of_birth', function ($member) {
                 return $member->date_of_birth ? Carbon::parse($member->date_of_birth)->format('d-m-Y') : '—';
             })
-            ->editColumn('gender_id', function ($member) {
+            ->addColumn('gender_name', function ($member) {
                 return $member->gender_id?->label() ?? '—';
             })
             ->make(true);
@@ -149,6 +161,48 @@ class MemberActivationController extends Controller
             'member_id' => ['nullable', 'exists:members,id'],
         ]);
 
+        // Semua data wajib lengkap (kecuali dokumen pendukung) sebelum aktivasi diterima.
+        // Field-nya tidak ikut form "Terima"; jadi divalidasi dari record MemberActivation yang tersimpan.
+        $completeness = Validator::make(
+            $member_activation->only([
+                'nim', 'full_name', 'email', 'place_of_birth_code', 'date_of_birth',
+                'gender_id', 'phone_number', 'address', 'village_code', 'college_id', 'regional_leader_id',
+            ]),
+            [
+                'nim' => ['required'],
+                'full_name' => ['required'],
+                'email' => ['required'],
+                'place_of_birth_code' => ['required'],
+                'date_of_birth' => ['required'],
+                'gender_id' => ['required'],
+                'phone_number' => ['required'],
+                'address' => ['required'],
+                'village_code' => ['required'],
+                'college_id' => ['required'],
+                'regional_leader_id' => ['required'],
+            ],
+            ['required' => ':attribute wajib diisi sebelum aktivasi diterima.'],
+            [
+                'nim' => 'NIM',
+                'full_name' => 'Nama lengkap',
+                'email' => 'Email',
+                'place_of_birth_code' => 'Tempat lahir',
+                'date_of_birth' => 'Tanggal lahir',
+                'gender_id' => 'Jenis kelamin',
+                'phone_number' => 'Nomor telepon',
+                'address' => 'Alamat',
+                'village_code' => 'Desa / Kelurahan',
+                'college_id' => 'Perguruan tinggi',
+                'regional_leader_id' => 'Pimpinan wilayah',
+            ],
+        );
+
+        if ($completeness->fails()) {
+            return redirect()->back()
+                ->withErrors($completeness)
+                ->with('error', 'Lengkapi semua data anggota (kecuali dokumen pendukung) terlebih dahulu sebelum menerima aktivasi.');
+        }
+
         DB::beginTransaction();
         if ($request->has('member_id')) {
             $member = Member::query()->findOrFail($request->input('member_id'));
@@ -156,26 +210,30 @@ class MemberActivationController extends Controller
             $member->update([
                 'nim' => $member_activation->nim,
                 'full_name' => $member_activation->full_name,
-                'nickname' => $member_activation->nickname,
                 'email' => $member_activation->email,
                 'place_of_birth_code' => $member_activation->place_of_birth_code,
                 'date_of_birth' => $member_activation->date_of_birth,
                 'gender_id' => $member_activation->gender_id,
-                'org_region_id' => $member_activation->org_region_id,
                 'phone_number' => $member_activation->phone_number,
+                'address' => $member_activation->address,
+                'village_code' => $member_activation->village_code,
+                'college_id' => $member_activation->college_id,
+                'regional_leader_id' => $member_activation->regional_leader_id,
                 'member_activation_id' => $member_activation->id,
             ]);
         } else {
             $member = Member::query()->create([
                 'nim' => $member_activation->nim,
                 'full_name' => $member_activation->full_name,
-                'nickname' => $member_activation->nickname,
                 'email' => $member_activation->email,
                 'place_of_birth_code' => $member_activation->place_of_birth_code,
                 'date_of_birth' => $member_activation->date_of_birth,
                 'gender_id' => $member_activation->gender_id,
-                'org_region_id' => $member_activation->org_region_id,
                 'phone_number' => $member_activation->phone_number,
+                'address' => $member_activation->address,
+                'village_code' => $member_activation->village_code,
+                'college_id' => $member_activation->college_id,
+                'regional_leader_id' => $member_activation->regional_leader_id,
                 'member_activation_id' => $member_activation->id,
                 'is_created_from_member_activation' => true,
             ]);
@@ -219,6 +277,12 @@ class MemberActivationController extends Controller
         );
 
         DB::commit();
+
+        // Invalidasi ulang SETELAH commit: model event `created` sudah forget saat masih
+        // di dalam transaksi, tapi baris Member belum visible ke koneksi lain — read
+        // konkuren di window itu bisa me-repopulate count basi. Forget final di sini menutup race.
+        Cache::forget(Member::HOME_MEMBER_COUNT_CACHE_KEY);
+
         return redirect()
             ->route('admin.member-activations.index')
             ->with('success', 'Anggota berhasil diaktivasi.');
@@ -248,6 +312,7 @@ class MemberActivationController extends Controller
         );
 
         DB::commit();
+
         return redirect()
             ->route('admin.member-activations.index')
             ->with('success', 'Anggota berhasil ditolak.');

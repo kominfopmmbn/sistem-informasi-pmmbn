@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Gender;
 use App\Models\Member;
+use App\Models\MemberActivation;
 use App\Models\MemberActivationEmailOtpVerification;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,23 +14,50 @@ use Illuminate\Validation\Rule;
 
 class StoreMemberActivationRequest extends FormRequest
 {
+    /** True bila pendaftar memilih opsi "Lainnya" pada perguruan tinggi. */
+    private bool $choseOther = false;
+
     public function authorize(): bool
     {
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->choseOther = $this->input('college_id') === 'other';
+
+        if ($this->choseOther) {
+            // "Lainnya": tidak ada perguruan tinggi terdaftar; nama diisi di college_other.
+            $this->merge(['college_id' => null]);
+        } else {
+            // Perguruan tinggi terdaftar dipilih (atau kosong): abaikan teks bebas.
+            $this->merge(['college_other' => null]);
+        }
+    }
+
     public function rules(): array
     {
-        $provinceCode = $this->input('province_code');
+        // Identitas pendaftaran adalah email (store memakai updateOrCreate berbasis email),
+        // jadi baris milik email ini diabaikan agar pendaftar boleh submit ulang/memperbarui datanya.
+        $existingActivationId = MemberActivation::query()
+            ->where('email', (string) $this->input('email'))
+            ->value('id');
 
         return [
-            'nim' => ['required', 'string', 'max:255'],
+            'nim' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('member_activations', 'nim')->ignore($existingActivationId),
+                Rule::unique('members', 'nim'),
+            ],
             'full_name' => ['required', 'string', 'max:255'],
-            'nickname' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
                 'email:rfc',
                 'max:255',
+                Rule::unique('member_activations', 'email')->ignore($existingActivationId),
+                Rule::unique('members', 'email'),
                 function ($attribute, $value, $fail) {
                     $memberActivationEmailOtpVerification = MemberActivationEmailOtpVerification::query()
                         ->where('email', $value)
@@ -40,22 +68,38 @@ class StoreMemberActivationRequest extends FormRequest
                     }
                 },
             ],
-            'province_code' => ['required', 'string', 'size:2', 'exists:provinces,code', 'required_with:place_of_birth_code'],
-            'place_of_birth_code' => [
-                'required',
-                'string',
-                'size:4',
-                'required_with:province_code',
-                filled($provinceCode)
-                    ? Rule::exists('cities', 'code')->where('province_code', (string) $provinceCode)
-                    : Rule::exists('cities', 'code')->where(static fn ($query) => $query->whereRaw('1 = 0')),
-            ],
+            'place_of_birth_code' => ['required', 'string', 'size:4', 'exists:cities,code'],
             'date_of_birth' => ['required', 'date'],
             'gender_id' => ['required', Rule::enum(Gender::class)],
-            'org_region_id' => ['nullable', 'integer', 'exists:org_regions,id'],
             'phone_number' => ['required', 'string', 'max:255'],
+            'address' => ['required', 'string', 'max:1000'],
+            'village_code' => ['required', 'string', 'size:10', 'exists:villages,code'],
+            'college_id' => $this->choseOther
+                ? ['nullable']
+                : ['required', 'integer', 'exists:colleges,id'],
+            'college_other' => $this->choseOther
+                ? ['required', 'string', 'max:255']
+                : ['nullable', 'string', 'max:255'],
             'supporting_documents' => ['nullable', 'array', 'max:'.Member::SUPPORTING_DOCUMENTS_MAX_PER_SUBMIT],
             'supporting_documents.*' => Member::supportingDocumentItemRules(),
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return [
+            'college_id' => 'Perguruan tinggi',
+            'college_other' => 'Nama perguruan tinggi',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'nim.unique' => 'NIM sudah terdaftar.',
+            'email.unique' => 'Email sudah terdaftar.',
         ];
     }
 
@@ -88,9 +132,9 @@ class StoreMemberActivationRequest extends FormRequest
         ));
     }
 
-    /** Province hanya untuk validasi kota tempat lahir; tidak disimpan. */
+    /** `supporting_documents` ditangani terpisah lewat MediaLibrary; tidak ikut disimpan ke kolom. */
     public function validatedPersistable(): array
     {
-        return Arr::except($this->validator->validated(), ['province_code', 'supporting_documents']);
+        return Arr::except($this->validator->validated(), ['supporting_documents']);
     }
 }
