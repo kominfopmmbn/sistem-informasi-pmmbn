@@ -45,11 +45,11 @@ class SeoTest extends TestCase
     public function test_article_meta_description_falls_back_to_content_text(): void
     {
         $article = $this->publishedArticle();
-        $article->update(['subtitle' => null, 'content' => '<p>Isi&nbsp;paragraf <strong>pertama</strong></p>']);
+        $article->update(['subtitle' => null, 'content' => '<p>Isi&nbsp;paragraf <strong>pertama</strong></p><p>Kedua</p>']);
 
         $this->get(route('article.show', $article->slug))
             ->assertOk()
-            ->assertSee('<meta name="description" content="Isi paragraf pertama">', false);
+            ->assertSee('<meta name="description" content="Isi paragraf pertama Kedua">', false);
     }
 
     public function test_article_has_open_graph_tags(): void

@@ -2,7 +2,7 @@
 
 @php
     $metaDescription = \Illuminate\Support\Str::limit(
-        \Illuminate\Support\Str::squish(html_entity_decode(strip_tags((string) ($article->subtitle ?: $article->content)))),
+        \Illuminate\Support\Str::squish(html_entity_decode(strip_tags(str_replace('<', ' <', (string) ($article->subtitle ?: $article->content))))),
         160,
     );
 @endphp
