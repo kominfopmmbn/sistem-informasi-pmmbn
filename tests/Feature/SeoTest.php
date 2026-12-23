@@ -51,4 +51,24 @@ class SeoTest extends TestCase
             ->assertOk()
             ->assertSee('<meta name="description" content="Isi paragraf pertama">', false);
     }
+
+    public function test_article_has_open_graph_tags(): void
+    {
+        $article = $this->publishedArticle();
+
+        $this->get(route('article.show', $article->slug))
+            ->assertOk()
+            ->assertSee('<meta property="og:type" content="article">', false)
+            ->assertSee('<meta property="og:title" content="Judul Uji - PMMBN">', false)
+            ->assertSee('<meta property="og:image" content="'.asset('assets-front-pages/img/placeholder-article.jpg').'">', false)
+            ->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
+    }
+
+    public function test_home_uses_default_open_graph_image(): void
+    {
+        $this->get(route('home.index'))
+            ->assertOk()
+            ->assertSee('<meta property="og:type" content="website">', false)
+            ->assertSee('<meta property="og:image" content="'.asset('assets-front-pages/img/og-default.jpg').'">', false);
+    }
 }

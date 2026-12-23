@@ -9,6 +9,8 @@
 
 @section('title', $article->title)
 @section('meta_description', $metaDescription)
+@section('og_type', 'article')
+@section('og_image', $article->getFirstMediaUrl(\App\Models\Article::COVER_COLLECTION))
 
 @section('content')
     <main class="container my-5">

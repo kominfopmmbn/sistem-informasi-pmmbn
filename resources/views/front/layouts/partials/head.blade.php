@@ -2,7 +2,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title') - PMMBN</title>
-    <meta name="description" content="@yield('meta_description', 'Pergerakan Mahasiswa Moderasi Beragama dan Bela Negara (PMMBN): organisasi mahasiswa untuk moderasi beragama dan bela negara.')">
+    @php
+        $defaultDescription = 'Pergerakan Mahasiswa Moderasi Beragama dan Bela Negara (PMMBN): organisasi mahasiswa untuk moderasi beragama dan bela negara.';
+    @endphp
+    <meta name="description" content="@yield('meta_description', $defaultDescription)">
+
+    <meta property="og:site_name" content="PMMBN">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="@yield('title') - PMMBN">
+    <meta property="og:description" content="@yield('meta_description', $defaultDescription)">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="@yield('og_image', asset('assets-front-pages/img/og-default.jpg'))">
+    <meta name="twitter:card" content="summary_large_image">
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="{{ asset('assets/img/favicon/pmmbn.ico') }}" />

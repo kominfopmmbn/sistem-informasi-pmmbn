@@ -3,6 +3,10 @@
 @section('title', $program->title . ' - Program Unggulan')
 @section('meta_description', \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish(html_entity_decode(strip_tags((string) ($program->excerpt ?: $program->about_content)))), 160))
 
+@if ($program->hasMedia(\App\Models\Program::COVER_COLLECTION))
+    @section('og_image', $program->getFirstMediaUrl(\App\Models\Program::COVER_COLLECTION))
+@endif
+
 @section('content')
 @php
     $cover = $program->getFirstMediaUrl(\App\Models\Program::COVER_COLLECTION);
