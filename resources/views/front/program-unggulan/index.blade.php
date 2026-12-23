@@ -1,6 +1,7 @@
 @extends('front.layouts.app')
 
 @section('title', 'Program Unggulan')
+@section('meta_description', 'Program unggulan PMMBN untuk penguatan moderasi beragama dan bela negara di kalangan mahasiswa.')
 
 @section('content')
 

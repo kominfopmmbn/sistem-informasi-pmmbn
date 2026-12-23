@@ -1,6 +1,14 @@
 @extends('front.layouts.app', ['bodyClass' => 'page-news-detail'])
 
+@php
+    $metaDescription = \Illuminate\Support\Str::limit(
+        \Illuminate\Support\Str::squish(html_entity_decode(strip_tags((string) ($article->subtitle ?: $article->content)))),
+        160,
+    );
+@endphp
+
 @section('title', $article->title)
+@section('meta_description', $metaDescription)
 
 @section('content')
     <main class="container my-5">

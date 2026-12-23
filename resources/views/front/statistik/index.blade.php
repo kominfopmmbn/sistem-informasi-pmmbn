@@ -1,6 +1,7 @@
 @extends('front.layouts.app')
 
 @section('title', 'Dashboard Statistik Nasional')
+@section('meta_description', 'Statistik nasional sebaran anggota PMMBN per provinsi dan kabupaten/kota di seluruh Indonesia.')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets-front-pages/css/statistik.css') }}">

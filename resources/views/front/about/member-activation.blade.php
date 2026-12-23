@@ -1,6 +1,7 @@
 @extends('front.layouts.app', ['bodyClass' => 'page-card-member'])
 
 @section('title', 'Aktivasi Anggota')
+@section('meta_description', 'Daftar dan aktivasi keanggotaan PMMBN secara online untuk mendapatkan Kartu Tanda Anggota (KTA).')
 
 @php
     use App\Enums\Gender;

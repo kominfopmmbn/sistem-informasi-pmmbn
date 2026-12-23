@@ -2,6 +2,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title') - PMMBN</title>
+    <meta name="description" content="@yield('meta_description', 'Pergerakan Mahasiswa Moderasi Beragama dan Bela Negara (PMMBN): organisasi mahasiswa untuk moderasi beragama dan bela negara.')">
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="{{ asset('assets/img/favicon/pmmbn.ico') }}" />

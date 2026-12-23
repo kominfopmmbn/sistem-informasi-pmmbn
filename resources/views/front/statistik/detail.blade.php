@@ -1,6 +1,7 @@
 @extends('front.layouts.app')
 
 @section('title', 'Detail Wilayah')
+@section('meta_description', 'Detail statistik anggota PMMBN per wilayah.')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets-front-pages/css/statistik.css') }}">

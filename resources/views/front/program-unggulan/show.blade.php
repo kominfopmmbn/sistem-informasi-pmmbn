@@ -1,6 +1,7 @@
 @extends('front.layouts.app')
 
 @section('title', $program->title . ' - Program Unggulan')
+@section('meta_description', \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish(html_entity_decode(strip_tags((string) ($program->excerpt ?: $program->about_content)))), 160))
 
 @section('content')
 @php

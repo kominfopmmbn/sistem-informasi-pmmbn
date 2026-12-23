@@ -1,6 +1,7 @@
 @extends('front.layouts.app', ['bodyClass' => 'page-tentang'])
 
 @section('title', 'Profil Organisasi')
+@section('meta_description', 'Sejarah singkat, visi, dan misi Pergerakan Mahasiswa Moderasi Beragama dan Bela Negara (PMMBN).')
 
 @section('content')
     <div class="container" data-aos="fade-in" data-aos-duration="1000">

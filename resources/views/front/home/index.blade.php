@@ -1,6 +1,7 @@
 @extends('front.layouts.app')
 
 @section('title', 'Beranda')
+@section('meta_description', 'Pergerakan Mahasiswa Moderasi Beragama dan Bela Negara (PMMBN): berita, program unggulan, statistik anggota, dan aktivasi keanggotaan.')
 
 @section('content')
     @include('front.home.hero', compact('heroSlides'))
