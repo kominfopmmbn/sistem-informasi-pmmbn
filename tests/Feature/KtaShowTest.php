@@ -26,6 +26,7 @@ class KtaShowTest extends TestCase
         $response->assertSee('Derida Achmad Bil Haq');
         $response->assertSee('Jawa Timur');
         $response->assertSee($kta->number);
+        $response->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function test_view_omits_region_line_when_member_has_no_regional_leader_or_village(): void

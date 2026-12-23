@@ -10,6 +10,9 @@ use function Spatie\LaravelPdf\Support\pdf;
 
 class KtaController extends Controller
 {
+    // Halaman KTA memuat data pribadi anggota: jangan sampai terindeks mesin pencari.
+    private const string NO_INDEX = 'noindex, nofollow';
+
     public function show(string $ktaNumber, Request $request)
     {
         $kta = Kta::query()
@@ -49,13 +52,17 @@ class KtaController extends Controller
         $qrBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrCode);
 
         if($request->input('type') == 'view') {
-            return view('pdf.kta', compact('kta', 'regionName', 'bgKtaBase64', 'logoBase64', 'qrBase64', 'poppinsRegularBase64', 'poppinsSemiBoldBase64', 'poppinsBoldBase64') + ['isWebView' => true]);
+            return response()
+                ->view('pdf.kta', compact('kta', 'regionName', 'bgKtaBase64', 'logoBase64', 'qrBase64', 'poppinsRegularBase64', 'poppinsSemiBoldBase64', 'poppinsBoldBase64') + ['isWebView' => true])
+                ->header('X-Robots-Tag', self::NO_INDEX);
         }
 
         return pdf()
             ->view('pdf.kta', compact('kta', 'regionName', 'bgKtaBase64', 'logoBase64', 'qrBase64', 'poppinsRegularBase64', 'poppinsSemiBoldBase64', 'poppinsBoldBase64'))
             ->margins(0, 0, 0, 0, 'mm')
             ->paperSize(85.6 * 2, 53.98 * 2, 'mm')
-            ->name('kta-'.$kta->number.'.pdf');
+            ->name('kta-'.$kta->number.'.pdf')
+            ->toResponse($request)
+            ->header('X-Robots-Tag', self::NO_INDEX);
     }
 }
