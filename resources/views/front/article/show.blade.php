@@ -40,7 +40,7 @@
             <div class="row justify-content-center mb-4" data-aos="fade-down" data-aos-duration="800">
                 <div class="col-lg-10">
                     <img src="{{ $article->getFirstMediaUrl(\App\Models\Article::COVER_COLLECTION) }}"
-                        alt="Hero Banner" class="hero-img shadow-sm">
+                        alt="{{ $article->title }}" class="hero-img shadow-sm">
                 </div>
             </div>
         @endif
