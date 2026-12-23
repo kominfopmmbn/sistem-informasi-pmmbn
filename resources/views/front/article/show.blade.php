@@ -121,10 +121,23 @@
                     navigator.share({ title: button.dataset.title, url: button.dataset.url }).catch(function () {});
                     return;
                 }
-                navigator.clipboard?.writeText(button.dataset.url).then(function () {
+                const copied = function () {
                     button.innerHTML = '<i class="bi bi-check2"></i>';
                     setTimeout(function () { button.innerHTML = '<i class="bi bi-link-45deg"></i>'; }, 2000);
-                });
+                };
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(button.dataset.url).then(copied);
+                    return;
+                }
+                // navigator.clipboard hanya ada di HTTPS/localhost; di HTTP pakai cara lama.
+                const field = document.createElement('textarea');
+                field.value = button.dataset.url;
+                field.style.position = 'fixed';
+                field.style.opacity = '0';
+                document.body.appendChild(field);
+                field.select();
+                if (document.execCommand('copy')) copied();
+                field.remove();
             });
         })();
     </script>
