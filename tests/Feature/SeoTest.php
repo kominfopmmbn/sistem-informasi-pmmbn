@@ -71,4 +71,17 @@ class SeoTest extends TestCase
             ->assertSee('<meta property="og:type" content="website">', false)
             ->assertSee('<meta property="og:image" content="'.asset('assets-front-pages/img/og-default.jpg').'">', false);
     }
+
+    public function test_canonical_keeps_page_but_drops_filters(): void
+    {
+        $this->publishedArticle();
+
+        $this->get('/article/berita?q=uji&year=2026&page=2')
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="'.url('/article/berita').'?page=2">', false);
+
+        $this->get('/article/berita?page=1&q=uji')
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="'.url('/article/berita').'">', false);
+    }
 }
