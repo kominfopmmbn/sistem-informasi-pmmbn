@@ -9,13 +9,10 @@
                 <a href="{{ route('about.member-activation.index') }}" class="btn btn-brand">Aktivasi Sekarang</a>
             </div>
             <div class="col-lg-6 text-center">
-                <div class="bg-brand rounded-4 mx-auto position-relative shadow"
-                    style="width: 80%; height: 200px; transform: rotate(-5deg);">
-                    <div class="position-absolute bottom-0 end-0 p-3">
-                        <div class="bg-white rounded-circle d-inline-block" style="width: 40px; height: 40px;">
-                        </div>
-                    </div>
-                </div>
+                <img src="{{ asset('assets-front-pages/img/kta.png') }}"
+                    alt="Kartu Tanda Anggota"
+                    class="img-fluid"
+                    style="width: 100%; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.25));">
             </div>
         </div>
     </div>
