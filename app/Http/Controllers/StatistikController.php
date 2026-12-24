@@ -30,13 +30,6 @@ public function detail(Request $request)
     {
         return [
             'kabkota' => 12,
-            'angkatan' => [
-                ['2021', 260],
-                ['2022', 340],
-                ['2023', 410],
-                ['2024', 460],
-                ['2025', 530],
-            ],
             'wilayah' => [
                 [
                     'slug' => 'sumatera-utara',

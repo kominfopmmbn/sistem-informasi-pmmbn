@@ -28,16 +28,18 @@
   }
 
   function totals() {
-    var k = 0, a = 0;
+    var wil = 0, k = 0, a = 0;
     W.forEach(function (w) {
       var s = wStats(w);
+      wil += (Array.isArray(w.zonaList) && w.zonaList.length) ? w.zonaList.length : 1;
       k += s.k;
       a += s.a;
     });
-    return { prov: W.length, kab: Number(DATA.kabkota) || 0, k: k, a: a };
+    return { wil: wil, prov: W.length, kab: Number(DATA.kabkota) || 0, k: k, a: a };
   }
 
   var T = totals();
+  $('k-wilayah').textContent = fmt(T.wil);
   $('k-prov').textContent = fmt(T.prov);
   $('k-kab').textContent = fmt(T.kab);
   $('k-kampus').textContent = fmt(T.k);
@@ -205,44 +207,29 @@
   }
 
   function anggotaHTML() {
-    var list = W.map(function (w) { return { n: w.nama, a: wStats(w).a }; })
-                .sort(function (x, y) { return y.a - x.a; });
+  var list = W.map(function (w) { return { n: w.nama, a: wStats(w).a }; })
+              .sort(function (x, y) { return y.a - x.a; });
 
-    var barsHtml;
-    if (!list.length) {
-      barsHtml = '<p class="empty-state">Belum ada data anggota per wilayah.</p>';
-    } else {
-      var max = Math.max(list[0].a, 1);
-      barsHtml = '<div class="bars">' + list.map(function (b) {
-        return '<div class="bar-row">' +
-          '<div class="bar-name">' + esc(b.n) + '</div>' +
-          '<div class="bar-track"><div class="bar-fill" style="width:' + (b.a / max * 100) + '%"></div></div>' +
-          '<div class="bar-val">' + fmt(b.a) + '</div>' +
-        '</div>';
-      }).join('') + '</div>';
-    }
-
-    var ang = Array.isArray(DATA.angkatan) ? DATA.angkatan : [];
-    var angHtml;
-    if (!ang.length) {
-      angHtml = '<p class="empty-state">Belum ada data anggota per tahun masuk.</p>';
-    } else {
-      var mx = Math.max.apply(null, ang.map(function (x) { return Number(x[1]) || 0; }).concat([1]));
-      var cols = ang.map(function (x) {
-        var val = Number(x[1]) || 0;
-        return '<div class="stat-col"><div class="col-val">' + fmt(val) + '</div>' +
-               '<div class="col-bar" style="height:' + Math.round(val / mx * 150) + 'px"></div></div>';
-      }).join('');
-      var labs = ang.map(function (x) { return '<div>' + esc(x[0]) + '</div>'; }).join('');
-      angHtml = '<div class="cols">' + cols + '</div><div class="col-labs">' + labs + '</div>';
-    }
-
-    return '<div class="two">' +
-      '<div class="box"><h2>Anggota aktif per wilayah</h2>' + barsHtml + '</div>' +
-      '<div class="box"><h2>Anggota aktif per tahun masuk</h2>' + angHtml +
-      '<p class="privacy">Halaman publik hanya menampilkan jumlah (agregat). Nama anggota hanya tampil di area admin setelah login.</p></div>' +
-    '</div>';
+  var barsHtml;
+  if (!list.length) {
+    barsHtml = '<p class="empty-state">Belum ada data anggota per wilayah.</p>';
+  } else {
+    var max = Math.max(list[0].a, 1);
+    barsHtml = '<div class="bars">' + list.map(function (b) {
+      return '<div class="bar-row">' +
+        '<div class="bar-name">' + esc(b.n) + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + (b.a / max * 100) + '%"></div></div>' +
+        '<div class="bar-val">' + fmt(b.a) + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
   }
+
+  return '<div class="box">' +
+    '<h2>Anggota aktif per wilayah</h2>' +
+    barsHtml +
+    '<p class="privacy">Halaman publik hanya menampilkan jumlah (agregat). Nama anggota hanya tampil di area admin setelah login.</p>' +
+  '</div>';
+}
 
 
 

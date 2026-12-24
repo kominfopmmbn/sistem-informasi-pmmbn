@@ -27,7 +27,8 @@
 
     <main class="wrap main">
         <div class="kpis">
-            <div class="kpi"><div class="v" id="k-prov">0</div><div class="k">Wilayah (provinsi)</div></div>
+            <div class="kpi"><div class="v" id="k-wilayah">0</div><div class="k">Wilayah</div></div>
+            <div class="kpi"><div class="v" id="k-prov">0</div><div class="k">Provinsi</div></div>
             <div class="kpi"><div class="v" id="k-kab">0</div><div class="k">Kabupaten/Kota</div></div>
             <div class="kpi"><div class="v" id="k-kampus">0</div><div class="k">Kampus</div></div>
             <div class="kpi"><div class="v" id="k-anggota">0</div><div class="k">Anggota aktif</div></div>
@@ -42,7 +43,7 @@
         <div class="panel" id="panel" role="tabpanel"></div>
 
         <p class="note">
-            Data yang ditampilkan bersifat agregat. Wilayah yang dibagi menjadi beberapa zona ditampilkan per baris zona pada tabel Wilayah.
+            Data yang ditampilkan bersifat agregat. Provinsi yang memiliki lebih dari satu pimpinan wilayah (zona) ditampilkan per baris wilayah pada tabel Wilayah.
         </p>
     </main>
 </div>
