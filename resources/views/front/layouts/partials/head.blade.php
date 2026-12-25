@@ -53,8 +53,8 @@
         inset: 0;
         border-radius: 50%;
         border: 4px solid transparent;
-        border-top-color: #8B1A1A;
-        border-right-color: #C8960C;
+        border-top-color: var(--brand-color);
+        border-right-color: var(--brand-gold);
     }
 
     .spinner-ring-outer {
@@ -62,8 +62,8 @@
         inset: -8px;
         border-radius: 50%;
         border: 2px solid transparent;
-        border-top-color: rgba(139, 26, 26, 0.25);
-        border-bottom-color: rgba(200, 150, 12, 0.25);
+        border-top-color: rgba(139, 21, 21, 0.25);
+        border-bottom-color: rgba(236, 171, 13, 0.25);
     }
 
     .page-transition-overlay.is-animating .spinner-ring {

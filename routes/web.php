@@ -45,14 +45,13 @@ Route::prefix('about')
 
 Route::get('/download', [DownloadPageController::class, 'index'])->name('download.index');
 
-Route::get('/article', [ArticlePageController::class, 'index'])->name('article.index');
-
 Route::prefix('article')
     ->name('article.')
     ->group(function (): void {
         Route::get('/detail/{slug}', [ArticlePageController::class, 'show'])->name('show');
         Route::get('/{categorySlug}', [ArticlePageController::class, 'index'])->name('index');
-        Route::get('/', [ArticlePageController::class, 'index'])->name('all');
+        // Halaman artikel selalu per kategori; /article diarahkan ke kategori bawaan (sama dengan navbar).
+        Route::get('/', fn () => redirect()->route('article.index', 'berita'))->name('all');
     });
 
 Route::get('/kta/{ktaNumber}', [KtaController::class, 'show'])->name('kta.show');

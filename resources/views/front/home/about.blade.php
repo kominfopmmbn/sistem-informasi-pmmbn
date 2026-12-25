@@ -16,7 +16,7 @@
                     <div style="position:absolute; top:50%; left:50%;
                 transform:translate(-50%,-50%);
                 width:64px; height:64px;
-                background:rgba(220,30,30,0.9);
+                background:rgba(139,21,21,0.9);
                 border-radius:50%; display:flex;
                 align-items:center; justify-content:center;
                 pointer-events:none;">

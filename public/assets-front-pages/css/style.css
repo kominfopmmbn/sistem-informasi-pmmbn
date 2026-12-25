@@ -6,6 +6,8 @@
     --brand-color: #8b1515;
     /* Warna merah marun utama */
     --brand-dark: #5e0d0d;
+    /* Aksen emas, diambil dari logo PMMBN */
+    --brand-gold: #ecab0d;
 }
 
 body {
@@ -16,10 +18,6 @@ body {
 
 .text-brand {
     color: var(--brand-color) !important;
-}
-
-.bg-brand {
-    background-color: var(--brand-color) !important;
 }
 
 /* Tombol Animasi Hover */
@@ -238,18 +236,6 @@ body {
     height: 0.65rem;
     border-radius: 50%;
     margin-inline: 0.25rem;
-}
-
-/* =========================================
-4. TENTANG & VIDEO SECTION
-========================================= */
-.play-btn {
-    transition: all 0.3s ease;
-}
-
-.play-btn:hover {
-    transform: scale(1.15);
-    box-shadow: 0 0 20px rgba(220, 53, 69, 0.6) !important;
 }
 
 /* =========================================
@@ -619,99 +605,9 @@ footer .bi:hover {
     color: #333;
 }
 
-.page-download,
-.page-news,
-.page-news-detail,
-.page-card-member {
-    --page-brand-color: var(--brand-color);
-    --page-brand-dark: var(--brand-dark);
-}
-
-.page-tentang {
-    --page-brand-color: #c92a2a;
-    --page-brand-dark: #8f1c1c;
-}
-
-.page-news {
-    --page-brand-color: #B92B27;
-    --page-brand-dark: #8d201d;
-}
-
-.page-news-detail {
-    --page-brand-color: #a02020;
-    --page-brand-dark: #7c1818;
-}
-
-.page-card-member {
-    --page-brand-color: #9A0000;
-    --page-brand-dark: #6A0000;
-}
-
-.page-download .nav-link,
-.page-news .nav-link,
-.page-tentang .nav-link,
-.page-news-detail .nav-link,
-.page-card-member .nav-link {
-    position: relative;
-    transition: color 0.3s ease;
-    font-weight: 500;
-}
-
-.page-download .nav-link:hover,
-.page-news .nav-link:hover,
-.page-tentang .nav-link:hover,
-.page-news-detail .nav-link:hover,
-.page-card-member .nav-link:hover {
-    color: var(--page-brand-color) !important;
-}
-
-.page-download .site-footer-dark,
-.page-news .site-footer-dark,
-.page-news-detail .site-footer-dark,
-.page-card-member .site-footer-dark {
-    background-color: #1a1a1a;
-    color: #ccc;
-}
-
-.page-download .site-footer-dark a,
-.page-news .site-footer-dark a,
-.page-news-detail .site-footer-dark a,
-.page-card-member .site-footer-dark a {
-    text-decoration: none;
-}
-
 /* =========================================
 10. DOWNLOAD PAGE
 ========================================= */
-.page-download {
-    --brand-red: #B22222;
-    --bg-light-gray: #f8f9fa;
-}
-
-.page-download .navbar-brand img {
-    height: 40px;
-    margin-right: 10px;
-}
-
-.page-download .navbar-brand span {
-    font-size: 0.9rem;
-    font-weight: 600;
-    line-height: 1.2;
-    display: inline-block;
-    vertical-align: middle;
-    max-width: 250px;
-}
-
-.page-download .main-navbar .nav-link {
-    color: #555;
-    padding: 0.5rem 1rem !important;
-}
-
-.page-download .main-navbar .nav-link.active-brand {
-    color: var(--brand-red) !important;
-    font-weight: 600;
-}
-
 .page-download .download-hero-section {
     padding: 0 1rem;
     margin-top: 1rem;
@@ -725,7 +621,7 @@ footer .bi:hover {
     display: flex;
     align-items: center;
     background: linear-gradient(to right, rgba(0, 0, 0, 0.695), rgba(0, 100, 150, 0.2)),
-        url('../img/download-hero.png') center/cover no-repeat;
+        url('../img/download-hero.jpg') center/cover no-repeat;
     color: white;
     padding: 3rem;
 }
@@ -819,15 +715,6 @@ footer .bi:hover {
     color: #757575;
 }
 
-.page-download .download-desc {
-    margin: 0.2rem 0 0;
-    font-size: 0.77rem;
-    color: #8a8a8a;
-    line-height: 1.35;
-    max-height: 2.1em;
-    overflow: hidden;
-}
-
 .page-download .btn-open {
     border: none;
     background: var(--brand-color);
@@ -845,66 +732,6 @@ footer .bi:hover {
 .page-download .btn-open:hover {
     background: var(--brand-dark);
     color: #fff;
-}
-
-.page-download footer {
-    background-color: #111;
-    color: #ccc;
-    padding-top: 4rem;
-    padding-bottom: 2rem;
-    margin-top: 5rem;
-}
-
-.page-download footer h5 {
-    color: white;
-    font-weight: 600;
-    margin-bottom: 1.5rem;
-    font-size: 1.1rem;
-}
-
-.page-download footer ul {
-    list-style: none;
-    padding: 0;
-}
-
-.page-download footer ul li {
-    margin-bottom: 0.8rem;
-}
-
-.page-download footer ul li a {
-    color: #ccc;
-    text-decoration: none;
-    font-size: 0.9rem;
-}
-
-.page-download footer ul li a:hover {
-    color: white;
-}
-
-.page-download .social-icons a {
-    color: white;
-    font-size: 1.2rem;
-    margin-right: 1rem;
-    text-decoration: none;
-}
-
-.page-download .footer-bottom {
-    margin-top: 3rem;
-    text-align: center;
-    font-size: 0.85rem;
-    position: relative;
-}
-
-.page-download .back-to-top {
-    position: absolute;
-    right: 0;
-    top: -10px;
-    color: var(--brand-red);
-    font-size: 2rem;
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
 }
 
 @media (max-width: 991.98px) {
@@ -975,22 +802,9 @@ footer .bi:hover {
 /* =========================================
 11. TENTANG PAGE
 ========================================= */
-.page-tentang .navbar-brand img {
-    height: 40px;
-    margin-right: 10px;
-}
-
-.page-tentang .nav-link {
-    color: #555;
-}
-
-.page-tentang .nav-link.active {
-    color: var(--page-brand-color);
-}
-
 .page-tentang .tentang-hero-section {
     position: relative;
-    background: url('../img/kta-hero.png') no-repeat center center;
+    background: url('../img/kta-hero.jpg') no-repeat center center;
     background-size: cover;
     height: 400px;
     border-radius: 20px;
@@ -1028,24 +842,6 @@ footer .bi:hover {
 
 .page-tentang .breadcrumb-item.active {
     color: white;
-}
-
-.page-tentang .sub-nav {
-    border-bottom: 1px solid #ddd;
-    padding: 15px 50px;
-}
-
-.page-tentang .sub-nav a {
-    text-decoration: none;
-    color: #666;
-    margin-right: 30px;
-    font-weight: 500;
-}
-
-.page-tentang .sub-nav a.active {
-    color: var(--page-brand-color);
-    border-bottom: 2px solid var(--page-brand-color);
-    padding-bottom: 16px;
 }
 
 .page-tentang .history-card {
@@ -1118,55 +914,6 @@ footer .bi:hover {
     object-fit: cover;
 }
 
-.page-tentang .footer {
-    background-color: #1a1a1a;
-    color: #ccc;
-    padding: 60px 0 20px 0;
-    font-size: 0.9rem;
-}
-
-.page-tentang .footer h5 {
-    color: white;
-    font-weight: 600;
-    margin-bottom: 20px;
-}
-
-.page-tentang .footer ul {
-    list-style: none;
-    padding: 0;
-}
-
-.page-tentang .footer ul li {
-    margin-bottom: 10px;
-}
-
-.page-tentang .footer ul li a {
-    color: #ccc;
-    text-decoration: none;
-    transition: 0.3s;
-}
-
-.page-tentang .footer ul li a:hover {
-    color: white;
-}
-
-.page-tentang .social-icons a {
-    color: white;
-    font-size: 1.2rem;
-    margin-right: 15px;
-    transition: 0.3s;
-}
-
-.page-tentang .social-icons a:hover {
-    color: var(--page-brand-color);
-}
-
-.page-tentang .back-to-top {
-    color: var(--page-brand-color);
-    font-size: 2rem;
-    text-decoration: none;
-}
-
 /* Tentang — mobile (phone) overrides */
 @media (max-width: 575.98px) {
     .page-tentang .tentang-hero-section {
@@ -1197,35 +944,6 @@ footer .bi:hover {
 ========================================= */
 .page-news {
     background-color: #FAFAFA;
-}
-
-.page-news {
-    --primary-red: #B92B27;
-    --dark-bg: #111111;
-}
-
-.page-news .navbar-brand img {
-    width: 40px;
-    height: 40px;
-    object-fit: fill;
-}
-
-.page-news .navbar-brand-text {
-    font-size: 0.85rem;
-    font-weight: 600;
-    line-height: 1.2;
-    max-width: 280px;
-    white-space: normal;
-}
-
-.page-news .main-navbar .nav-link {
-    font-size: 0.95rem;
-    color: #555;
-}
-
-.page-news .main-navbar .nav-link.active,
-.page-news .main-navbar .nav-link.active-brand {
-    color: var(--primary-red) !important;
 }
 
 .page-news .news-hero-section {
@@ -1282,8 +1000,8 @@ footer .bi:hover {
 }
 
 .page-news .subnav-link.active {
-    color: var(--primary-red);
-    border-bottom: 3px solid var(--primary-red);
+    color: var(--brand-color);
+    border-bottom: 3px solid var(--brand-color);
 }
 
 .page-news .filter-control {
@@ -1302,8 +1020,8 @@ footer .bi:hover {
 }
 
 .page-news .filter-control:focus {
-    border-color: var(--primary-red);
-    box-shadow: 0 0 0 0.18rem rgba(185, 43, 39, 0.12);
+    border-color: var(--brand-color);
+    box-shadow: 0 0 0 0.18rem rgba(139, 21, 21, 0.12);
     outline: none;
 }
 
@@ -1344,7 +1062,7 @@ footer .bi:hover {
 }
 
 .page-news .search-wrapper:focus-within i {
-    color: var(--primary-red);
+    color: var(--brand-color);
 }
 
 .page-news .filter-reset {
@@ -1355,14 +1073,14 @@ footer .bi:hover {
     border-radius: 50px;
     font-size: 0.85rem;
     font-weight: 500;
-    color: var(--primary-red);
-    background-color: rgba(185, 43, 39, 0.08);
+    color: var(--brand-color);
+    background-color: rgba(139, 21, 21, 0.08);
     text-decoration: none;
     transition: background-color 0.2s ease;
 }
 
 .page-news .filter-reset:hover {
-    background-color: rgba(185, 43, 39, 0.15);
+    background-color: rgba(139, 21, 21, 0.15);
 }
 
 @media (max-width: 575.98px) {
@@ -1391,33 +1109,6 @@ footer .bi:hover {
     height: 180px;
 }
 
-.page-news .article-card {
-    border: none;
-    border-radius: 12px;
-    transition: transform 0.2s, box-shadow 0.2s;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-    background-color: #fff;
-    height: 100%;
-}
-
-.page-news .article-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
-}
-
-.page-news .article-card img {
-    border-top-left-radius: 12px;
-    border-top-right-radius: 12px;
-    height: 180px;
-    object-fit: cover;
-}
-
-.page-news .card-date {
-    font-size: 0.8rem;
-    color: #888;
-    margin-bottom: 8px;
-}
-
 .page-news .card-title {
     font-size: 1.1rem;
     font-weight: 700;
@@ -1443,86 +1134,9 @@ footer .bi:hover {
 }
 
 .page-news .pagination-custom .page-item.active .page-link {
-    background-color: var(--primary-red);
+    background-color: var(--brand-color);
     color: white;
-    border-color: var(--primary-red);
-}
-
-.page-news footer {
-    background-color: var(--dark-bg);
-    color: #ccc;
-    padding-top: 60px;
-    position: relative;
-}
-
-.page-news .footer-logo-text {
-    color: white;
-    font-weight: 600;
-    max-width: 250px;
-    line-height: 1.4;
-    font-size: 0.95rem;
-}
-
-.page-news .footer-heading {
-    color: white;
-    font-weight: 600;
-    margin-bottom: 20px;
-}
-
-.page-news .footer-links {
-    list-style: none;
-    padding: 0;
-}
-
-.page-news .footer-links li {
-    margin-bottom: 12px;
-}
-
-.page-news .footer-links a {
-    color: #ccc;
-    text-decoration: none;
-    font-size: 0.9rem;
-    transition: color 0.2s;
-}
-
-.page-news .footer-links a:hover {
-    color: white;
-}
-
-.page-news .social-icons a {
-    color: white;
-    font-size: 1.2rem;
-    margin-right: 15px;
-    text-decoration: none;
-}
-
-.page-news .bottom-bar {
-    border-top: 1px solid #333;
-    padding: 20px 0;
-    margin-top: 40px;
-    font-size: 0.85rem;
-    text-align: center;
-}
-
-.page-news .back-to-top {
-    position: absolute;
-    right: 40px;
-    bottom: 40px;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    border: 2px solid var(--primary-red);
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    transition: 0.3s;
-}
-
-.page-news .back-to-top:hover {
-    background-color: var(--primary-red);
-    color: white;
+    border-color: var(--brand-color);
 }
 
 /* News list — mobile (phone) overrides */
@@ -1548,19 +1162,6 @@ footer .bi:hover {
 /* =========================================
 13. NEWS DETAIL PAGE
 ========================================= */
-.page-news-detail .navbar-brand img {
-    height: 40px;
-}
-
-.page-news-detail .nav-link {
-    font-size: 0.9rem;
-    color: #555;
-}
-
-.page-news-detail .nav-link.active {
-    color: var(--page-brand-color);
-}
-
 .page-news-detail .hero-img {
     width: 100%;
     max-height: 400px;
@@ -1615,7 +1216,7 @@ footer .bi:hover {
 }
 
 .page-news-detail .share-icons a:hover {
-    color: var(--page-brand-color);
+    color: var(--brand-color);
 }
 
 .page-news-detail .article-content {
@@ -1655,13 +1256,13 @@ footer .bi:hover {
 }
 
 .page-news-detail .article-content a {
-    color: var(--page-brand-color);
+    color: var(--brand-color);
     text-decoration: underline;
     text-underline-offset: 2px;
 }
 
 .page-news-detail .article-content a:hover {
-    color: var(--page-brand-dark);
+    color: var(--brand-dark);
 }
 
 .page-news-detail .article-content ul,
@@ -1675,7 +1276,7 @@ footer .bi:hover {
 }
 
 .page-news-detail .article-content blockquote {
-    border-left: 3px solid var(--page-brand-color);
+    border-left: 3px solid var(--brand-color);
     padding: 0.25rem 0 0.25rem 1.1rem;
     margin: 1.5rem 0;
     color: #555;
@@ -1689,7 +1290,7 @@ footer .bi:hover {
 .page-news-detail .sidebar-title {
     font-weight: 700;
     font-size: 1.2rem;
-    border-bottom: 2px solid var(--page-brand-color);
+    border-bottom: 2px solid var(--brand-color);
     display: inline-block;
     padding-bottom: 5px;
     margin-bottom: 1rem;
@@ -1723,58 +1324,7 @@ footer .bi:hover {
 }
 
 .page-news-detail .sidebar-item:hover .sidebar-item-title {
-    color: var(--page-brand-color);
-}
-
-.page-news-detail footer {
-    background-color: #1a1a1a;
-    color: #ccc;
-    font-size: 0.85rem;
-}
-
-.page-news-detail footer h6 {
-    color: #fff;
-    font-weight: 600;
-    margin-bottom: 1.2rem;
-}
-
-.page-news-detail footer ul {
-    list-style: none;
-    padding: 0;
-}
-
-.page-news-detail footer ul li {
-    margin-bottom: 0.5rem;
-}
-
-.page-news-detail footer ul li a {
-    color: #ccc;
-    text-decoration: none;
-    transition: color 0.2s;
-}
-
-.page-news-detail footer ul li a:hover {
-    color: #fff;
-}
-
-.page-news-detail .footer-logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: #fff;
-    font-weight: 600;
-}
-
-.page-news-detail .footer-icons a {
-    color: #fff;
-    font-size: 1.2rem;
-    margin-right: 15px;
-}
-
-.page-news-detail .back-to-top {
-    color: var(--page-brand-color);
-    font-size: 2rem;
-    cursor: pointer;
+    color: var(--brand-color);
 }
 
 /* News detail — mobile (phone) overrides */
@@ -1791,23 +1341,6 @@ footer .bi:hover {
 /* =========================================
 14. CARD MEMBER PAGE
 ========================================= */
-.page-card-member .navbar-brand-text {
-    font-size: 0.85rem;
-    font-weight: 600;
-    line-height: 1.2;
-    margin-left: 10px;
-}
-
-.page-card-member .nav-link {
-    font-size: 0.95rem;
-    color: #555;
-    margin: 0 5px;
-}
-
-.page-card-member .nav-link.active-custom {
-    color: var(--page-brand-color) !important;
-}
-
 .page-card-member .card-member-hero-section {
     background: url('https://images.unsplash.com/photo-1523580494863-6f3031224c94?q=80&w=2070&auto=format&fit=crop') no-repeat center center;
     background-size: cover;
@@ -1867,11 +1400,11 @@ select.form-select.form-select-custom {
 
 .page-card-member .form-control-custom:focus {
     box-shadow: none;
-    border-color: var(--page-brand-color);
+    border-color: var(--brand-color);
 }
 
 .page-card-member .btn-custom {
-    background-color: #8C0000;
+    background-color: var(--brand-color);
     color: white;
     border-radius: 50px;
     padding: 10px 30px;
@@ -1881,61 +1414,8 @@ select.form-select.form-select-custom {
 }
 
 .page-card-member .btn-custom:hover {
-    background-color: var(--page-brand-dark);
+    background-color: var(--brand-dark);
     color: white;
-}
-
-.page-card-member footer {
-    background-color: #161616;
-    color: #eaeaea;
-    margin-top: 80px;
-}
-
-.page-card-member footer h5 {
-    font-weight: 600;
-    margin-bottom: 20px;
-    color: #fff;
-}
-
-.page-card-member .footer-links a {
-    color: #eaeaea;
-    text-decoration: none;
-    display: block;
-    margin-bottom: 12px;
-    font-size: 0.95rem;
-    transition: 0.2s;
-}
-
-.page-card-member .footer-links a:hover {
-    color: var(--page-brand-color);
-}
-
-.page-card-member .footer-logo-text {
-    font-size: 0.9rem;
-    font-weight: 600;
-    line-height: 1.4;
-}
-
-.page-card-member .social-icons a {
-    color: #fff;
-    font-size: 1.2rem;
-    margin-right: 15px;
-    transition: 0.2s;
-}
-
-.page-card-member .social-icons a:hover {
-    color: var(--page-brand-color);
-}
-
-.page-card-member .back-to-top {
-    color: #8C0000;
-    font-size: 2rem;
-    transition: 0.3s;
-    cursor: pointer;
-}
-
-.page-card-member .back-to-top:hover {
-    color: #ff3333;
 }
 
 /* Card member (member activation) — mobile (phone) overrides */
@@ -1953,99 +1433,5 @@ select.form-select.form-select-custom {
 
     .page-card-member .card-member-hero-section .display-5 {
         font-size: 1.6rem;
-    }
-}
-
-/* =========================================
-15. SHARED NAVBAR & FOOTER
-========================================= */
-.page-download .main-navbar .navbar-brand span,
-.page-tentang .main-navbar .navbar-brand span,
-.page-news .main-navbar .navbar-brand span,
-.page-news-detail .main-navbar .navbar-brand span,
-.page-card-member .main-navbar .navbar-brand span {
-    font-size: 0.95rem !important;
-    font-weight: 600;
-    color: #1f1f1f;
-}
-
-.page-download .main-navbar .navbar-nav,
-.page-tentang .main-navbar .navbar-nav,
-.page-news .main-navbar .navbar-nav,
-.page-news-detail .main-navbar .navbar-nav,
-.page-card-member .main-navbar .navbar-nav {
-    gap: 0.25rem;
-}
-
-.page-download .main-navbar .nav-link,
-.page-tentang .main-navbar .nav-link,
-.page-news .main-navbar .nav-link,
-.page-news-detail .main-navbar .nav-link,
-.page-card-member .main-navbar .nav-link {
-    font-size: 0.86rem;
-    color: #6a6a6a;
-    padding: 0.6rem 0.72rem !important;
-    margin: 0;
-}
-
-.page-download .main-navbar .nav-link.active,
-.page-tentang .main-navbar .nav-link.active,
-.page-news .main-navbar .nav-link.active,
-.page-news-detail .main-navbar .nav-link.active,
-.page-card-member .main-navbar .nav-link.active {
-    color: var(--brand-color) !important;
-    font-weight: 700;
-}
-
-.page-download .site-footer-index,
-.page-tentang .site-footer-index,
-.page-news .site-footer-index,
-.page-news-detail .site-footer-index,
-.page-card-member .site-footer-index {
-    background-color: #212529 !important;
-    color: #fff !important;
-    margin-top: 0 !important;
-    padding-top: 3rem !important;
-    padding-bottom: 1rem !important;
-    position: static !important;
-    font-size: 1rem !important;
-}
-
-.page-download .site-footer-index a,
-.page-tentang .site-footer-index a,
-.page-news .site-footer-index a,
-.page-news-detail .site-footer-index a,
-.page-card-member .site-footer-index a {
-    text-decoration: none;
-}
-
-.page-download .site-footer-index .footer-icon-link,
-.page-tentang .site-footer-index .footer-icon-link,
-.page-news .site-footer-index .footer-icon-link,
-.page-news-detail .site-footer-index .footer-icon-link,
-.page-card-member .site-footer-index .footer-icon-link {
-    color: #fff;
-    font-size: 1.25rem;
-    margin-right: 0;
-}
-
-@media (max-width: 991.98px) {
-
-    .page-download .main-navbar .navbar-nav,
-    .page-tentang .main-navbar .navbar-nav,
-    .page-news .main-navbar .navbar-nav,
-    .page-news-detail .main-navbar .navbar-nav,
-    .page-card-member .main-navbar .navbar-nav {
-        gap: 0;
-        padding-top: 0.7rem;
-    }
-
-    .page-download .main-navbar .nav-link,
-    .page-tentang .main-navbar .nav-link,
-    .page-news .main-navbar .nav-link,
-    .page-news-detail .main-navbar .nav-link,
-    .page-card-member .main-navbar .nav-link {
-        padding-left: 0 !important;
-        padding-right: 0 !important;
     }
 }

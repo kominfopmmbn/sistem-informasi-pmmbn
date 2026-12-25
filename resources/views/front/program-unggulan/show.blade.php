@@ -142,13 +142,6 @@
 <link rel="stylesheet" href="{{ asset('assets/vendor/libs/swiper/swiper.css') }}">
 <style>
     /* CSS Kustom */
-    :root {
-        --maroon-dark: #7B1A1A;
-        --maroon-main: #9B1C1C;
-        --maroon-light: #C0392B;
-        --maroon-subtle: #F9E0E0;
-    }
-
     body {
         background-color: #fcfcfc;
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -204,19 +197,19 @@
 
     /* Teks Spesifik */
     .text-maroon-light {
-        color: var(--maroon-light) !important;
+        color: var(--brand-color) !important;
     }
 
     .text-maroon-main {
-        color: var(--maroon-main) !important;
+        color: var(--brand-color) !important;
     }
 
     .bg-maroon-main {
-        background-color: var(--maroon-main) !important;
+        background-color: var(--brand-color) !important;
     }
 
     .bg-maroon-subtle-custom {
-        background-color: var(--maroon-subtle) !important;
+        background-color: #f9e0e0 !important;
     }
 
     /* List Tujuan */
@@ -252,7 +245,7 @@
     }
 
     .galeri-overlay {
-        background: rgba(123, 26, 26, 0.5);
+        background: rgba(94, 13, 13, 0.5);
         opacity: 0;
         transition: opacity 0.2s;
         border: 0;
@@ -294,7 +287,7 @@
     }
 
     .prog-card:hover {
-        border-color: rgba(192, 57, 43, 0.4) !important;
+        border-color: rgba(139, 21, 21, 0.4) !important;
         transform: translateX(4px);
     }
 
@@ -306,7 +299,7 @@
         border-radius: 6px;
         overflow: hidden;
         flex-shrink: 0;
-        background-color: var(--maroon-subtle);
+        background-color: #f9e0e0;
         border: 1px solid rgba(0, 0, 0, 0.05);
     }
 </style>
