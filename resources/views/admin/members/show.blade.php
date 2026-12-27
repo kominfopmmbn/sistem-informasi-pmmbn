@@ -28,6 +28,7 @@
             'Lokasi kampus' => $college
                 ? collect([$college->city?->name, $college->province?->name])->filter()->implode(', ')
                 : null,
+            'Pimpinan wilayah' => $member->college?->regionalLeader?->name,
         ],
         'Domisili' => [
             'Alamat' => $member->address,
