@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\College;
 use App\Models\Member;
+use App\Models\RegionalLeader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Laravolt\Indonesia\Models\City;
 use Laravolt\Indonesia\Models\Province;
 use Laravolt\Indonesia\Seeds\CitiesSeeder;
@@ -115,5 +117,29 @@ class HomeMapSectionTest extends TestCase
         // Soft delete mengurangi count → cache harus ter-reset.
         $first->delete();
         $this->get(route('home.index'))->assertViewHas('memberCount', 1);
+    }
+
+    public function test_campus_data_has_slug_members_and_zones(): void
+    {
+        $province = Province::query()->orderBy('id')->firstOrFail();
+        $alpha = RegionalLeader::query()->create(['code' => 'pw-alpha', 'name' => 'PW Alpha']);
+        $beta = RegionalLeader::query()->create(['code' => 'pw-beta', 'name' => 'PW Beta']);
+
+        $a = $this->makeCollege($province, 'Kampus A');
+        $a->update(['regional_leader_id' => $alpha->id]);
+        $b = $this->makeCollege($province, 'Kampus B');
+        $b->update(['regional_leader_id' => $beta->id]);
+
+        foreach (['Satu', 'Dua'] as $n) {
+            Member::query()->create(['full_name' => $n, 'college_id' => $a->id]);
+        }
+        Member::query()->create(['full_name' => 'Tiga', 'college_id' => $b->id]);
+
+        $nama = Str::title($province->name);
+        $p = $this->get(route('home.index'))->viewData('campusData')[$nama];
+
+        $this->assertSame(Str::slug($nama), $p['slug']);
+        $this->assertSame(3, $p['anggota']);
+        $this->assertSame(['PW Alpha', 'PW Beta'], $p['zonaList']);
     }
 }
