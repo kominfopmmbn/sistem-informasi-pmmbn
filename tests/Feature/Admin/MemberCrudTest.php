@@ -178,7 +178,7 @@ class MemberCrudTest extends TestCase
         $this->get(route('admin.members.show', $member))->assertOk()
             ->assertSee('ijazah.pdf', false)
             ->assertSee('KTA belum terbit', false)
-            ->assertSee('10 data belum diisi', false);
+            ->assertSee('9 data belum diisi', false);
     }
 
     public function test_index_filters_by_verification_status(): void

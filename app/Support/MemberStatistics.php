@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\College;
 use App\Models\Member;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -33,7 +34,7 @@ class MemberStatistics
             ->all();
 
         $angkatan = Member::query()
-            ->whereNotNull('college_id')
+            ->whereHas('college')
             ->pluck('created_at')
             ->countBy(fn ($createdAt) => $createdAt->format('Y'))
             ->sortKeys()
@@ -48,7 +49,7 @@ class MemberStatistics
         ];
     }
 
-    private static function wilayah(string $nama, $colleges): array
+    private static function wilayah(string $nama, Collection $colleges): array
     {
         $leaders = $colleges->pluck('regionalLeader.name')->filter()->unique()->sort()->values();
         $zoned = $leaders->count() >= 2;

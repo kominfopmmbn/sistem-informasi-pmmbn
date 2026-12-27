@@ -76,8 +76,8 @@ class HomePageController extends Controller
 
         // Digabung di luar cache home.colleges: angka anggota berubah tanpa mengubah data kampus.
         $stats = collect($this->rememberHomeData(
-            MemberStatistics::CACHE_KEY,
-            fn () => MemberStatistics::build(),
+            key: MemberStatistics::CACHE_KEY,
+            callback: fn () => MemberStatistics::build(),
         )['wilayah'])->keyBy('nama');
 
         foreach ($campusData as $nama => &$province) {

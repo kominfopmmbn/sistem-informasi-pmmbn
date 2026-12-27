@@ -52,7 +52,7 @@ class StatistikPageTest extends TestCase
     public function test_index_renders_real_stats(): void
     {
         $province = Province::query()->orderBy('id')->firstOrFail();
-        $college = $this->makeCollege($province, 'Universitas A');
+        $college = $this->makeCollege(province: $province, name: 'Universitas A');
 
         Member::query()->create(['full_name' => 'M1', 'college_id' => $college->id]);
         Member::query()->create(['full_name' => 'M2', 'college_id' => $college->id]);
@@ -71,11 +71,11 @@ class StatistikPageTest extends TestCase
     public function test_province_with_two_leaders_has_zones_and_leaderless_bucket(): void
     {
         $province = Province::query()->orderBy('id')->firstOrFail();
-        $this->makeCollege($province, 'K', $this->makeLeader('PW Alpha'));
-        $this->makeCollege($province, 'L', $this->makeLeader('PW Beta'));
-        $this->makeCollege($province, 'M');
+        $this->makeCollege(province: $province, name: 'K', leader: $this->makeLeader(name: 'PW Alpha'));
+        $this->makeCollege(province: $province, name: 'L', leader: $this->makeLeader(name: 'PW Beta'));
+        $this->makeCollege(province: $province, name: 'M');
 
-        $w = $this->wilayah(MemberStatistics::build(), $province);
+        $w = $this->wilayah(data: MemberStatistics::build(), province: $province);
 
         $this->assertSame(['PW Alpha', 'PW Beta', 'Belum ada PW'], $w['zonaList']);
         $zona = collect($w['kampus'])->pluck('zona', 'n')->all();
@@ -85,11 +85,11 @@ class StatistikPageTest extends TestCase
     public function test_province_with_single_leader_has_no_zones(): void
     {
         $province = Province::query()->orderBy('id')->skip(1)->firstOrFail();
-        $alpha = $this->makeLeader('PW Alpha');
-        $this->makeCollege($province, 'K1', $alpha);
-        $this->makeCollege($province, 'K2', $alpha);
+        $alpha = $this->makeLeader(name: 'PW Alpha');
+        $this->makeCollege(province: $province, name: 'K1', leader: $alpha);
+        $this->makeCollege(province: $province, name: 'K2', leader: $alpha);
 
-        $w = $this->wilayah(MemberStatistics::build(), $province);
+        $w = $this->wilayah(data: MemberStatistics::build(), province: $province);
 
         $this->assertArrayNotHasKey('zonaList', $w);
         foreach ($w['kampus'] as $k) {
@@ -100,12 +100,12 @@ class StatistikPageTest extends TestCase
     public function test_soft_deleted_leader_counts_as_no_leader(): void
     {
         $province = Province::query()->orderBy('id')->firstOrFail();
-        $beta = $this->makeLeader('PW Beta');
-        $this->makeCollege($province, 'K', $this->makeLeader('PW Alpha'));
-        $this->makeCollege($province, 'L', $beta);
+        $beta = $this->makeLeader(name: 'PW Beta');
+        $this->makeCollege(province: $province, name: 'K', leader: $this->makeLeader(name: 'PW Alpha'));
+        $this->makeCollege(province: $province, name: 'L', leader: $beta);
         $beta->delete();
 
-        $w = $this->wilayah(MemberStatistics::build(), $province);
+        $w = $this->wilayah(data: MemberStatistics::build(), province: $province);
 
         $this->assertArrayNotHasKey('zonaList', $w);
     }
@@ -122,8 +122,8 @@ class StatistikPageTest extends TestCase
     public function test_stats_refresh_when_member_changes_college(): void
     {
         $province = Province::query()->orderBy('id')->firstOrFail();
-        $a = $this->makeCollege($province, 'Kampus A');
-        $b = $this->makeCollege($province, 'Kampus B');
+        $a = $this->makeCollege(province: $province, name: 'Kampus A');
+        $b = $this->makeCollege(province: $province, name: 'Kampus B');
         $member = Member::query()->create(['full_name' => 'M1', 'college_id' => $a->id]);
 
         $before = $this->get(route('statistik.index'))->viewData('statsData');
@@ -138,10 +138,20 @@ class StatistikPageTest extends TestCase
     public function test_slug_matches_title_cased_province_name(): void
     {
         $province = Province::query()->orderBy('id')->firstOrFail();
-        $this->makeCollege($province, 'Kampus A');
+        $this->makeCollege(province: $province, name: 'Kampus A');
 
         $d = $this->get(route('statistik.index'))->viewData('statsData');
 
         $this->assertSame(Str::slug(Str::title($province->name)), $d['wilayah'][0]['slug']);
+    }
+
+    public function test_angkatan_ignores_members_of_deleted_college(): void
+    {
+        $province = Province::query()->orderBy('id')->firstOrFail();
+        $college = $this->makeCollege(province: $province, name: 'Kampus A');
+        Member::query()->create(['full_name' => 'M1', 'college_id' => $college->id]);
+        $college->delete();
+
+        $this->assertSame([], MemberStatistics::build()['angkatan']);
     }
 }

@@ -28,7 +28,6 @@
             'Lokasi kampus' => $college
                 ? collect([$college->city?->name, $college->province?->name])->filter()->implode(', ')
                 : null,
-            'Pimpinan wilayah' => $member->college?->regionalLeader?->name,
         ],
         'Domisili' => [
             'Alamat' => $member->address,
@@ -50,7 +49,6 @@
         'Tempat lahir' => $member->place_of_birth_code,
         'Tanggal lahir' => $member->date_of_birth,
         'Perguruan tinggi' => $member->college_id,
-        'Pimpinan wilayah' => $member->college?->regionalLeader?->name,
         'Desa / Kelurahan' => $member->village_code,
         'Alamat' => $member->address,
         'Dokumen pendukung' => $supportingMedia->isEmpty() ? null : true,
