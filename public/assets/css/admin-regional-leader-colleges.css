@@ -1,0 +1,309 @@
+/* Kelola kampus per pimpinan wilayah (admin/regional-leaders/{id}/colleges) */
+.pw-colleges-lead {
+  color: #566370;
+  max-width: 65ch;
+}
+
+.pw-colleges-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+
+.pw-colleges-status button {
+  min-height: 2.375rem;
+  padding: .25rem .875rem;
+  border: 1px solid #ced1d5;
+  border-radius: .375rem;
+  background: #fff;
+  color: var(--bs-heading-color);
+  font-size: .875rem;
+  transition: background-color .15s,border-color .15s;
+}
+
+.pw-colleges-status button:hover {
+  background: #f5f5f9;
+}
+
+.pw-colleges-status button[aria-pressed=true] {
+  background: #f3e0e0;
+  border-color: var(--bs-primary);
+  color: var(--bs-primary);
+  font-weight: 500;
+}
+
+.pw-colleges-status span {
+  font-variant-numeric: tabular-nums;
+  margin-left: .25rem;
+}
+
+.pw-colleges-status button:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+.pw-colleges-table [hidden],
+.pw-colleges-table[hidden] {
+  display: none!important;
+}
+
+.pw-colleges-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--bs-heading-color);
+}
+
+.pw-colleges-table th,
+.pw-colleges-table td {
+  padding: .625rem .75rem;
+  text-align: left;
+  border-top: 1px solid var(--bs-border-color);
+  vertical-align: middle;
+}
+
+.pw-colleges-table thead th {
+  font-size: .8125rem;
+  font-weight: 500;
+}
+
+.pw-colleges-table label {
+  cursor: pointer;
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.pw-colleges-table .col-check {
+  width: 3.5rem;
+  padding-left: 1.5rem;
+  padding-right: 0;
+}
+
+.pw-colleges-table .col-city {
+  width: 20%;
+}
+
+.pw-colleges-table .col-province {
+  width: 17%;
+}
+
+.pw-colleges-table .city-province {
+  display: none;
+}
+
+.pw-colleges-table .col-leader {
+  width: 16%;
+}
+
+.pw-colleges-table .col-change {
+  width: 9.5rem;
+  padding-right: 1.5rem;
+}
+
+.pw-colleges-table .form-check-input {
+  width: 1.25rem;
+  height: 1.25rem;
+  /* Fokus keyboard tidak boleh tertutup navbar atau bilah Simpan. */
+  scroll-margin-block: 7rem;
+  margin: 0;
+  display: block;
+  cursor: pointer;
+}
+
+.pw-colleges-table .form-check-input:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+.pw-colleges-table .is-college {
+  cursor: pointer;
+  transition: background-color .15s;
+}
+
+.pw-colleges-table .is-college:hover {
+  background: #fafafc;
+}
+
+.pw-colleges-table .is-college td {
+  height: 2.875rem;
+}
+
+.pw-colleges-table .is-college .col-name {
+  font-weight: 500;
+}
+
+.pw-colleges-table .is-college.is-changed {
+  background: #fdf8ee;
+}
+
+.pw-colleges-table .is-none {
+  color: #66727e;
+}
+
+.pw-change {
+  display: inline-block;
+  padding: .1875rem .5rem;
+  border-radius: .25rem;
+  font-size: .8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pw-change-add {
+  background: #e2f5d8;
+  color: #2c5c12;
+}
+
+.pw-change-move {
+  background: #ffecc7;
+  color: #734a00;
+}
+
+.pw-change-remove {
+  background: #e6e8eb;
+  color: var(--bs-heading-color);
+}
+
+.pw-colleges-empty {
+  padding: 2.5rem 1.5rem;
+  border-top: 1px solid var(--bs-border-color);
+  text-align: center;
+  color: #566370;
+}
+
+.pw-colleges-empty p {
+  max-width: 55ch;
+  margin-inline: auto;
+}
+
+.pw-colleges-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: .875rem 1.5rem;
+  background: #fff;
+  border: 1px solid #d5d8dc;
+  border-radius: .375rem;
+  box-shadow: 0 -4px 14px rgba(34,48,62,.08);
+}
+
+.pw-colleges-bar .summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem .5rem;
+  color: var(--bs-heading-color);
+}
+
+.pw-confirm-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.25rem;
+}
+
+.pw-confirm-list li {
+  padding: .5rem 0;
+  border-top: 1px solid var(--bs-border-color);
+  color: var(--bs-heading-color);
+}
+
+.pw-confirm-list small {
+  display: block;
+  color: #566370;
+  font-size: .8125rem;
+}
+
+#pw-colleges-confirm-body h6 {
+  margin-bottom: .5rem;
+}
+
+#pw-colleges-confirm-body>:last-child {
+  margin-bottom: 0;
+}
+
+@media(max-width:767.98px) {
+  .pw-colleges-table,
+  .pw-colleges-table tbody,
+  .pw-colleges-table thead {
+    display: block;
+  }
+  .pw-colleges-table tr {
+    display: grid;
+    grid-template-columns: 3.25rem 1fr auto;
+    align-items: center;
+    border-top: 1px solid var(--bs-border-color);
+    padding: .625rem 1rem .625rem 0;
+  }
+  .pw-colleges-table th,
+  .pw-colleges-table td {
+    border: 0;
+    padding: 0;
+    width: auto!important;
+  }
+  .pw-colleges-table .is-college td {
+    height: auto;
+  }
+  .pw-colleges-table .is-college .col-leader,
+  .pw-colleges-table .is-college .col-change {
+    min-height: 1.75rem;
+  }
+  .pw-colleges-table .form-check-input {
+    scroll-margin-block: 7rem 10rem;
+  }
+  .pw-colleges-table .col-check {
+    padding-left: 1.25rem;
+    grid-column: 1;
+  }
+  .pw-colleges-table .col-province,
+  .pw-colleges-table thead .col-city,
+  .pw-colleges-table thead .col-leader,
+  .pw-colleges-table thead .col-change {
+    display: none;
+  }
+  .pw-colleges-table .city-province {
+    display: inline;
+  }
+  .pw-colleges-table thead th:nth-child(2) {
+    grid-column: 2/-1;
+  }
+  .pw-colleges-table .is-college .col-name {
+    grid-column: 2/-1;
+  }
+  .pw-colleges-table .is-college .col-city {
+    grid-column: 2/-1;
+    font-size: .875rem;
+    color: #566370;
+  }
+  .pw-colleges-table .is-college .col-leader {
+    grid-column: 2;
+    font-size: .875rem;
+  }
+  .pw-colleges-table .is-college .col-change {
+    grid-column: 3;
+    padding: 0;
+  }
+  .pw-colleges-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: .75rem 1rem;
+    gap: .625rem;
+  }
+  .pw-colleges-bar .btn {
+    flex: 1;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .pw-colleges-table .is-college,
+  .pw-colleges-status button {
+    transition: none;
+  }
+}

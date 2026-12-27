@@ -22,7 +22,7 @@
                     <input type="search" name="q" id="filter_q" class="form-control" placeholder="Cari nama…"
                         value="{{ $filterState['q'] }}">
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-12 col-md-2">
                     <label class="form-label" for="filter_province_code">Provinsi</label>
                     <div class="select2-primary">
                         <div class="position-relative w-100">
@@ -37,7 +37,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-12 col-md-2">
                     <label class="form-label" for="filter_city_code">Kota / Kabupaten</label>
                     <div class="select2-primary">
                         <div class="position-relative w-100">
@@ -51,6 +51,22 @@
                                 @else
                                     <option value="">Pilih provinsi terlebih dahulu untuk memfilter kota/kabupaten.</option>
                                 @endif
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-2">
+                    <label class="form-label" for="filter_regional_leader_id">Pimpinan wilayah</label>
+                    <div class="select2-primary">
+                        <div class="position-relative w-100">
+                            <select name="regional_leader_id" id="filter_regional_leader_id" class="select2 form-select"
+                                data-placeholder="Semua pimpinan wilayah">
+                                <option value=""></option>
+                                <option value="none" @selected($filterState['regional_leader_id'] === 'none')>Belum ada PW</option>
+                                @foreach ($regionalLeaders as $regionalLeader)
+                                    <option value="{{ $regionalLeader->id }}" @selected((string) $filterState['regional_leader_id'] === (string) $regionalLeader->id)>
+                                        {{ $regionalLeader->name }}</option>
+                                @endforeach
                             </select>
                         </div>
                     </div>
@@ -72,6 +88,7 @@
                         <th>Nama</th>
                         <th>Provinsi</th>
                         <th>Kota</th>
+                        <th>Pimpinan wilayah</th>
                         <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
@@ -82,6 +99,7 @@
                             <td><span class="fw-medium">{{ $item->name }}</span></td>
                             <td>{{ $item->province?->name ?? '—' }}</td>
                             <td>{{ $item->city?->name ?? '—' }}</td>
+                            <td>{{ $item->regionalLeader?->name ?? '—' }}</td>
                             <td class="text-end">
                                 @can('colleges.update')
                                     <a href="{{ route('admin.colleges.edit', $item) }}"
@@ -103,7 +121,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-5">
+                            <td colspan="6" class="text-center text-muted py-5">
                                 Belum ada perguruan tinggi.
                             </td>
                         </tr>

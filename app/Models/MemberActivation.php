@@ -28,7 +28,6 @@ use Spatie\MediaLibrary\InteractsWithMedia;
     'village_code',
     'college_id',
     'college_other',
-    'regional_leader_id',
 ])]
 class MemberActivation extends Model implements HasMedia
 {
@@ -42,7 +41,8 @@ class MemberActivation extends Model implements HasMedia
      */
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection(Member::SUPPORTING_DOCUMENTS_COLLECTION);
+        $this->addMediaCollection(Member::SUPPORTING_DOCUMENTS_COLLECTION)
+            ->useDisk(config('media-library.private_disk_name'));
     }
 
     protected function casts(): array
@@ -69,11 +69,6 @@ class MemberActivation extends Model implements HasMedia
     public function college(): BelongsTo
     {
         return $this->belongsTo(College::class);
-    }
-
-    public function regionalLeader(): BelongsTo
-    {
-        return $this->belongsTo(RegionalLeader::class);
     }
 
     public function memberActivationStatusLogs(): HasMany

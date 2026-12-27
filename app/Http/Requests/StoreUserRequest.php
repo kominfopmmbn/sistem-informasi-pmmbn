@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Support\PrivilegeGuard;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Spatie\Permission\Models\Role;
 
 class StoreUserRequest extends FormRequest
 {
@@ -24,7 +27,17 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'role_id' => ['nullable', 'integer', 'exists:roles,id'],
+            'role_id' => [
+                'nullable',
+                'integer',
+                'exists:roles,id',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $role = Role::query()->find($value);
+                    if ($role !== null && ! PrivilegeGuard::canAssignRole($this->user(), $role)) {
+                        $fail('Anda tidak dapat memberikan peran dengan hak yang lebih tinggi dari hak Anda.');
+                    }
+                },
+            ],
         ];
     }
 }

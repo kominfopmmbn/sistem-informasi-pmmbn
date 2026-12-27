@@ -6,6 +6,7 @@ use App\Models\College;
 use App\Models\Member;
 use App\Models\Program;
 use App\Support\ArticleGrid;
+use App\Support\MemberStatistics;
 use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -72,6 +73,23 @@ class HomePageController extends Controller
                 ];
             },
         );
+
+        // Digabung di luar cache home.colleges: angka anggota berubah tanpa mengubah data kampus.
+        $stats = collect($this->rememberHomeData(
+            key: MemberStatistics::CACHE_KEY,
+            callback: fn () => MemberStatistics::build(),
+        )['wilayah'])->keyBy('nama');
+
+        foreach ($campusData as $nama => &$province) {
+            $wilayah = $stats->get($nama);
+            if ($wilayah === null) {
+                continue;
+            }
+            $province['slug'] = $wilayah['slug'];
+            $province['anggota'] = array_sum(array_column($wilayah['kampus'], 'a'));
+            $province['jumlahWilayah'] = $wilayah['jumlahWilayah'];
+        }
+        unset($province);
 
         $memberCount = $this->rememberHomeData(
             Member::HOME_MEMBER_COUNT_CACHE_KEY,

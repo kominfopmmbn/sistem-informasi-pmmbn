@@ -77,7 +77,7 @@
                                     @if ($item->kta->is_manual)
                                         <span class="badge bg-label-info">Khusus</span>
                                     @endif
-                                    <a href="{{ route('kta.show', ['ktaNumber' => $item->kta->number]) }}" target="_blank" class="btn btn-sm btn-icon btn-text-secondary" title="Lihat KTA">
+                                    <a href="{{ route('kta.show', ['ktaToken' => $item->kta->public_token]) }}" target="_blank" class="btn btn-sm btn-icon btn-text-secondary" title="Lihat KTA">
                                         <i class="icon-base bx bx-file"></i>
                                     </a>
                                 @else

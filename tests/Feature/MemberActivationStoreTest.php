@@ -10,8 +10,11 @@ use App\Models\Member;
 use App\Models\MemberActivation;
 use App\Models\MemberActivationEmailOtpVerification;
 use App\Models\Village;
+use App\Support\UploadedMedia;
+use App\Support\VerifiedActivationEmail;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Laravolt\Indonesia\Models\City;
 use Laravolt\Indonesia\Models\Province;
 use Laravolt\Indonesia\Seeds\CitiesSeeder;
@@ -40,13 +43,10 @@ class MemberActivationStoreTest extends TestCase
             ->firstOrFail();
     }
 
+    /** Seolah pengunjung di sesi ini sudah lolos OTP untuk email tersebut. */
     private function verifyEmail(string $email): void
     {
-        MemberActivationEmailOtpVerification::query()->create([
-            'email' => $email,
-            'otp' => '123456',
-            'verified_at' => now(),
-        ]);
+        $this->withSession([VerifiedActivationEmail::SESSION_KEY => $email]);
     }
 
     /** Kecamatan + desa minimal (kode pos di kolom `meta` JSON) untuk memenuhi `exists:villages,code`. */
@@ -209,22 +209,51 @@ class MemberActivationStoreTest extends TestCase
             ->assertSessionHasErrors(['college_other']);
     }
 
-    public function test_store_rejects_nim_already_used_by_another_activation(): void
+    public function test_unverified_claim_in_another_activation_does_not_block_nim(): void
     {
-        $city = $this->sampleCity();
-
-        // Pendaftaran lain sudah memakai NIM ini (email berbeda).
-        MemberActivation::withoutEvents(fn () => MemberActivation::query()->create([
-            'nim' => 'NIM-DUP',
-            'full_name' => 'Pendaftar Lain',
-            'email' => 'lain@example.test',
-        ]));
-
+        MemberActivation::query()->create(['nim' => 'NIM-DUP', 'full_name' => 'Pendaftar Lain', 'email' => 'lain@example.test']);
         $this->verifyEmail('pendaftar@example.test');
-        $payload = $this->validPayload($city, ['nim' => 'NIM-DUP']);
 
-        $this->post(route('about.member-activation.store'), $payload)
-            ->assertSessionHasErrors(['nim']);
+        $this->post(route('about.member-activation.store'), $this->validPayload($this->sampleCity(), ['nim' => 'NIM-DUP']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(2, MemberActivation::query()->where('nim', 'NIM-DUP')->count());
+    }
+
+    public function test_unverified_visitor_cannot_probe_registered_nim_or_email(): void
+    {
+        Member::query()->create(['nim' => 'NIM-MEMBER', 'full_name' => 'Anggota', 'email' => 'pendaftar@example.test']);
+
+        $this->post(route('about.member-activation.store'), $this->validPayload($this->sampleCity(), ['nim' => 'NIM-MEMBER']))
+            ->assertSessionHasErrors(['email' => 'Email belum diverifikasi. Silakan lakukan verifikasi email terlebih dahulu.'])
+            ->assertSessionDoesntHaveErrors(['nim']);
+    }
+
+    public function test_deleted_activation_can_be_submitted_again_without_old_documents(): void
+    {
+        $old = MemberActivation::query()->create(['full_name' => 'Lama', 'email' => 'pendaftar@example.test']);
+        UploadedMedia::attach($old, UploadedFile::fake()->createWithContent('a.pdf', '%PDF-1.4'), Member::SUPPORTING_DOCUMENTS_COLLECTION);
+        $old->delete();
+        $this->verifyEmail('pendaftar@example.test');
+
+        $this->post(route('about.member-activation.store'), $this->validPayload($this->sampleCity()))->assertSessionHasNoErrors();
+
+        $activation = MemberActivation::query()->sole();
+        $this->assertTrue($activation->is($old));
+        $this->assertCount(0, $activation->getMedia(Member::SUPPORTING_DOCUMENTS_COLLECTION));
+        $this->assertTrue($activation->currentStatus->isPending());
+    }
+
+    public function test_document_limit_counts_files_already_stored(): void
+    {
+        $activation = MemberActivation::query()->create(['full_name' => 'Lama', 'email' => 'pendaftar@example.test']);
+        $file = fn () => UploadedFile::fake()->createWithContent('a.pdf', "%PDF-1.4\nisi");
+        for ($i = 0; $i < Member::SUPPORTING_DOCUMENTS_MAX_TOTAL; $i++) {
+            UploadedMedia::attach($activation, $file(), Member::SUPPORTING_DOCUMENTS_COLLECTION);
+        }
+        $this->verifyEmail('pendaftar@example.test');
+
+        $this->post(route('about.member-activation.store'), $this->validPayload($this->sampleCity(), ['supporting_documents' => [$file()]]))
+            ->assertSessionHasErrors('supporting_documents');
     }
 
     public function test_store_rejects_nim_already_used_by_a_member(): void
@@ -292,5 +321,37 @@ class MemberActivationStoreTest extends TestCase
             ->where('email', 'budi@example.test')
             ->firstOrFail();
         $this->assertSame('Nama Baru', $activation->full_name);
+    }
+
+    public function test_store_rejects_email_verified_by_someone_else(): void
+    {
+        $city = $this->sampleCity();
+        MemberActivation::withoutEvents(fn () => MemberActivation::query()->create([
+            'nim' => 'NIM-KORBAN',
+            'full_name' => 'Nama Korban',
+            'email' => 'korban@example.test',
+        ]));
+        MemberActivationEmailOtpVerification::query()->create([
+            'email' => 'korban@example.test',
+            'otp' => '123456',
+            'verified_at' => now(),
+        ]);
+
+        // Penyerang hanya memverifikasi emailnya sendiri.
+        $this->verifyEmail('penyerang@example.test');
+        $this->post(route('about.member-activation.store'), $this->validPayload($city, ['email' => 'korban@example.test']))
+            ->assertSessionHasErrors(['email']);
+
+        $this->assertDatabaseHas('member_activations', ['email' => 'korban@example.test', 'full_name' => 'Nama Korban']);
+    }
+
+    public function test_verification_is_consumed_after_successful_store(): void
+    {
+        $city = $this->sampleCity();
+        $this->verifyEmail('pendaftar@example.test');
+
+        $this->post(route('about.member-activation.store'), $this->validPayload($city))
+            ->assertSessionHas('success')
+            ->assertSessionMissing(VerifiedActivationEmail::SESSION_KEY);
     }
 }

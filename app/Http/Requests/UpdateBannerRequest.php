@@ -31,7 +31,7 @@ class UpdateBannerRequest extends FormRequest
             'link_url' => ['nullable', 'url:http,https', 'max:2048'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'image' => ['nullable', 'image', 'mimes:'.Banner::imageMimeList(), 'max:'.$maxKb],
+            'image' => ['nullable', 'image', 'mimes:'.Banner::imageMimeList(), 'extensions:'.Banner::imageMimeList(), 'max:'.$maxKb],
         ];
     }
 }

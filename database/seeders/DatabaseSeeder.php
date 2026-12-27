@@ -2,10 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use Laravolt\Indonesia\Seeds\CitiesSeeder;
 use Laravolt\Indonesia\Seeds\DistrictsSeeder;
 use Laravolt\Indonesia\Seeds\ProvincesSeeder;
@@ -29,19 +27,13 @@ class DatabaseSeeder extends Seeder
             CollegeSeeder::class,
             DistrictsSeeder::class,
             VillagesSeeder::class,
+            TagSeeder::class,
+            AdminUserSeeder::class,
         ]);
 
-        $admin = User::factory()->create([
-            'name' => 'Admin PMMBN',
-            'email' => 'admin@pmmbn.com',
-            'password' => Hash::make('admin123'),
-        ]);
-        $admin->assignRole('Administrator');
-
-        $this->call(TagSeeder::class);
-        $this->call(ArticleSeeder::class);
-        $this->call(DocumentSeeder::class);
-        $this->call(ProgramSeeder::class);
-        User::factory(30)->create();
+        // Data contoh hanya untuk pengembangan lokal.
+        if (app()->isLocal()) {
+            $this->call(DemoSeeder::class);
+        }
     }
 }

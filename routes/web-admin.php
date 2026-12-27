@@ -12,14 +12,16 @@ use App\Http\Controllers\MemberActivationController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ProvinceController;
+use App\Http\Controllers\RegionalLeaderCollegeController;
 use App\Http\Controllers\RegionalLeaderController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VillageController;
 use Illuminate\Support\Facades\Route;
 
+// auth.session: sesi & remember-me lama gugur setelah password diganti. Wajib di semua halaman admin.
 Route::group([
-    'middleware' => 'auth',
+    'middleware' => ['auth', 'auth.session'],
     'as' => 'dashboard.',
 ], function (): void {
     Route::get('/', [DashboardController::class, 'index'])->name('index');
@@ -33,13 +35,13 @@ Route::group([
         ->middleware('guest');
     Route::post('/login', [AuthController::class, 'loginPost'])
         ->name('loginPost')
-        ->middleware('guest');
+        ->middleware(['guest', 'throttle:admin-login']);
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout')
         ->middleware('auth');
 });
 
-Route::middleware(['auth'])->group(function (): void {
+Route::middleware(['auth', 'auth.session'])->group(function (): void {
     Route::resource('users', UserController::class)
         ->except(['show'])
         ->middlewareFor('index', 'permission:users.view')
@@ -99,9 +101,17 @@ Route::middleware(['auth'])->group(function (): void {
         ->middlewareFor(['edit', 'update'], 'permission:member-activations.update')
         ->middlewareFor('destroy', 'permission:member-activations.delete');
 
+    Route::get('member-activations/{member_activation}/media/{media}', [MemberActivationController::class, 'showSupportingMedia'])
+        ->middleware('permission:member-activations.view|member-activations.update')
+        ->name('member-activations.supporting-media.show');
+
     Route::delete('member-activations/{member_activation}/media/{media}', [MemberActivationController::class, 'destroySupportingMedia'])
         ->middleware('permission:member-activations.update')
         ->name('member-activations.supporting-media.destroy');
+
+    Route::get('members/{member}/media/{media}', [MemberController::class, 'showSupportingMedia'])
+        ->middleware('permission:members.view|members.update')
+        ->name('members.supporting-media.show');
 
     Route::delete('members/{member}/media/{media}', [MemberController::class, 'destroySupportingMedia'])
         ->middleware('permission:members.update')
@@ -120,6 +130,16 @@ Route::middleware(['auth'])->group(function (): void {
         ->middlewareFor(['create', 'store'], 'permission:regional-leaders.create')
         ->middlewareFor(['edit', 'update'], 'permission:regional-leaders.update')
         ->middlewareFor('destroy', 'permission:regional-leaders.delete');
+
+    // Mengubah data PW sekaligus data kampus, jadi kedua izin wajib dimiliki.
+    Route::controller(RegionalLeaderCollegeController::class)
+        ->prefix('regional-leaders/{regional_leader}/colleges')
+        ->name('regional-leaders.colleges.')
+        ->middleware(['permission:regional-leaders.update', 'permission:colleges.update'])
+        ->group(function () {
+            Route::get('/', 'edit')->name('edit');
+            Route::put('/', 'update')->name('update');
+        });
 
     Route::resource('programs', ProgramController::class)
         ->except(['show'])

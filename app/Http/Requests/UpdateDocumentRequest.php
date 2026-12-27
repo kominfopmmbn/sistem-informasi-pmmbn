@@ -22,6 +22,7 @@ class UpdateDocumentRequest extends FormRequest
                 'file',
                 'max:'.$maxKb,
                 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,jpg,jpeg,png,gif,webp',
+                'extensions:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,jpg,jpeg,png,gif,webp',
             ],
         ];
     }

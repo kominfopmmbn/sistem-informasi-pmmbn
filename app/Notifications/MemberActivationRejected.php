@@ -6,10 +6,13 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\URL;
 
 class MemberActivationRejected extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    public const int LINK_TTL_DAYS = 14;
 
     private readonly array $data;
 
@@ -43,8 +46,12 @@ class MemberActivationRejected extends Notification implements ShouldQueue
             ->greeting('Halo ' . $this->data['full_name'] . '!')
             ->line('Aktivasi Anggota Anda telah ditolak.')
             ->line('Alasan: ' . $this->data['notes'])
-            ->line('Jika Anda ingin melakukan aktivasi ulang, silakan klik tombol dibawah ini.')
-            ->action('Aktivasi Ulang', url(route('about.member-activation.index', ['member_activation_id' => encrypt($this->data['id'])])));
+            ->line('Jika Anda ingin melakukan aktivasi ulang, silakan klik tombol dibawah ini. Tautan berlaku '.self::LINK_TTL_DAYS.' hari.')
+            ->action('Aktivasi Ulang', URL::temporarySignedRoute(
+                'about.member-activation.index',
+                now()->addDays(self::LINK_TTL_DAYS),
+                ['member_activation_id' => encrypt($this->data['id'])],
+            ));
     }
 
     /**

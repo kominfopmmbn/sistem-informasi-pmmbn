@@ -11,6 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 composer setup        # one-time: install deps, copy .env, key:generate, migrate, npm install + build
 composer dev          # run everything: php artisan serve + queue:listen + pail (logs) + vite, concurrently
+php artisan db:seed   # master data + first Administrator (ADMIN_* in .env); demo data (DemoSeeder) only when APP_ENV=local
 npm run dev           # vite dev server only (HMR)
 npm run build         # production frontend assets
 
@@ -28,24 +29,26 @@ Tests run against an **in-memory SQLite** DB (see `phpunit.xml`); local dev uses
 `bootstrap/app.php` registers `routes/web.php` (public site) normally, then in the `then:` callback loads `routes/web-admin.php` under the `admin/` URL prefix and `admin.` name prefix. **All admin routes therefore have an `admin.` name and live in `web-admin.php`** — don't add admin pages to `web.php`. Guests hitting `admin/*` are redirected to `admin.auth.login`.
 
 ### Authorization (Spatie laravel-permission)
-Admin resource routes attach permissions per-action via `->middlewareFor('index', 'permission:members.view')` etc. — permissions are named `<resource>.<view|create|update|delete>`. `AppServiceProvider::boot()` registers a `Gate::before` that **auto-grants everything to users with the `Administrator` role**. `ArticlePolicy` adds finer-grained article rules. Auth is session-based via the single `users` table (admins only; public visitors are never authenticated).
+Admin resource routes attach permissions per-action via `->middlewareFor('index', 'permission:members.view')` etc. — permissions are named `<resource>.<view|create|update|delete>`. `AppServiceProvider::boot()` registers a `Gate::before` that **auto-grants everything to users with the `Administrator` role**. `ArticlePolicy` adds finer-grained article rules. Only Administrators may edit/delete Administrator accounts (`UserPolicy::manage`), and nobody can assign a role or permission exceeding their own (`App\Support\PrivilegeGuard`). Auth is session-based via the single `users` table (admins only; public visitors are never authenticated).
 
 ### Domain: Member vs MemberActivation
 This split is central. A **`MemberActivation`** is a *pending* public submission; a **`Member`** is the *verified* record. Flow:
-1. Public form at `/about/member-activation` requires an OTP-verified email first (`MemberActivationEmailOtpVerification`, `verified_at`), then creates a `MemberActivation` (status PENDING) plus uploaded supporting documents.
+1. Public form at `/about/member-activation` requires an OTP-verified email first (`MemberActivationEmailOtpVerification`: hashed OTP, 10-minute expiry, 5 attempts). Proof of verification lives in the applicant's **session** (`App\Support\VerifiedActivationEmail`), not in the table, and is consumed on submit. The form then creates a `MemberActivation` (status PENDING) plus uploaded supporting documents.
 2. Every state change is logged in `MemberActivationStatusLog` (status_id: 1 PENDING, 2 VERIFIED, 3 REJECTED); the model exposes `currentStatus` (latest log).
 3. Admin reviews under `admin/member-activations`, can fetch a fuzzy `suggestion-member` match, then `accept` (creates the `Member` + its `Kta`) or `reject`.
-4. `Kta` auto-generates a unique yearly-sequenced `number` on create; the card is viewable/printable at the public `kta/{ktaNumber}` route (PDF via `spatie/laravel-pdf` + dompdf, QR via `simple-qrcode`).
+   Both require the `status_log_id` the reviewer saw, and are refused if the applicant resubmitted since. NIM is unique among `members` only: activations may share a NIM, and the review page warns about it.
+4. `Kta` auto-generates a unique yearly-sequenced `number` on create; the card is viewable/printable at the public `kta/{ktaToken}` route, keyed by the random `public_token`, never by the guessable `number` (PDF via `spatie/laravel-pdf` + dompdf, QR via `simple-qrcode`).
 
 ### Geographic data & lookups
-`laravolt/indonesia` provides hierarchical `provinces → cities → districts → villages` (code-based keys). `LookupController` exposes public, rate-limited (`throttle:120,1`) **Select2-format** JSON at `/select/{cities,colleges,districts,villages}` (`{results, pagination:{more}}`), each filtered by its parent code + case-insensitive `q`. Frontend cascading selects depend on these.
+`laravolt/indonesia` provides hierarchical `provinces → cities → districts → villages` (code-based keys). `LookupController` exposes public, rate-limited (`throttle:120,1`) **Select2-format** JSON at `/select/{cities,colleges,districts,villages}` (`{results, pagination:{more}}`), each filtered by its parent code + case-insensitive `q`. Frontend cascading selects depend on these. Members, activations and colleges store region codes **without foreign keys**: change a code only through `App\Support\RegionCode::recode*()`, inside a transaction.
 
 ## Conventions
 
 - **Models use the Laravel 13 `#[Fillable([...])]` attribute** (above the class), not `protected $fillable`. Casts go in a `protected function casts(): array` method.
 - `SoftDeletes` + `Userstamps` (from `wildside/userstamps`, namespace `Mattiverse\Userstamps`) are used throughout; migrations call `$table->userstamps()` / `$table->userstampSoftDeletes()`. Enum-cast columns (e.g. `gender_id` → `App\Enums\Gender`).
 - **Enums** (`app/Enums/`) are backed PHP enums with `label()` (Indonesian display text) and `badgeClass()` (Bootstrap CSS) helpers.
-- **File uploads** use Spatie MediaLibrary: collection names are model constants (e.g. `Member::SUPPORTING_DOCUMENTS_COLLECTION`), with per-model static helpers for allowed MIME/extension lists and validation rules. Media is deleted via dedicated `…/media/{media}` admin routes.
+- **File uploads** use Spatie MediaLibrary: collection names are model constants (e.g. `Member::SUPPORTING_DOCUMENTS_COLLECTION`), with per-model static helpers for allowed MIME/extension lists and validation rules. Media is deleted via dedicated `…/media/{media}` admin routes. Store uploads with `App\Support\UploadedMedia::attach()` (server-generated file name; show the original via `displayName()`) and pair every `mimes:` rule with `extensions:`. **Supporting documents contain personal data**: they live on the private disk (`media-library.private_disk_name`) and are only served through the `supporting-media.show` routes — never use `getUrl()` for them.
+- **Rich text** rendered with `{!! !!}` must use the `App\Casts\SanitizedHtml` cast, which allow-lists what Quill produces (`App\Support\RichText`). Extend that list when adding a toolbar feature.
 - **Validation** lives in Form Requests (`app/Http/Requests/`); some expose a `validatedPersistable()` that strips validation-only fields (e.g. `province_code`, `supporting_documents`) before persisting.
 - Pagination is **Bootstrap 5** (`Paginator::useBootstrapFive()`); list controllers use `->paginate(15)->withQueryString()`.
 - Views: `resources/views/admin/` (admin panel, `admin/layouts/app.blade.php`), `resources/views/front/` (public site), `resources/views/pdf/` (KTA card). Static query helpers live in `app/Support/` (e.g. `ArticleGrid`).

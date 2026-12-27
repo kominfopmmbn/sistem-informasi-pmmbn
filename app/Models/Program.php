@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SanitizedHtml;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -57,12 +58,14 @@ class Program extends Model implements HasMedia
             'image',
             'max:'.$maxKb,
             'mimes:'.self::imageMimeList(),
+            'extensions:'.self::imageMimeList(),
         ];
     }
 
     protected function casts(): array
     {
         return [
+            'about_content' => SanitizedHtml::class,
             'is_active' => 'boolean',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',

@@ -3,6 +3,8 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\College;
+use App\Models\Member;
+use App\Models\RegionalLeader;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -53,6 +55,16 @@ class CollegeCrudTest extends TestCase
             ->firstOrFail();
 
         return ['province' => $province, 'city' => $city];
+    }
+
+    private function makeRegionalLeader(): RegionalLeader
+    {
+        return RegionalLeader::query()->firstOrCreate(['code' => 'PW01'], ['name' => 'PW Tes']);
+    }
+
+    private function makeRegionalLeaderId(): int
+    {
+        return $this->makeRegionalLeader()->id;
     }
 
     /** @return array{lat: float, long: float} */
@@ -174,6 +186,7 @@ class CollegeCrudTest extends TestCase
             'name' => 'Universitas Contoh',
             'province_code' => $loc['province']->code,
             'city_code' => $loc['city']->code,
+            'regional_leader_id' => $this->makeRegionalLeaderId(),
             'lat' => $coords['lat'],
             'long' => $coords['long'],
         ])->assertRedirect(route('admin.colleges.index'))
@@ -183,6 +196,7 @@ class CollegeCrudTest extends TestCase
             'name' => 'Universitas Contoh',
             'province_code' => $loc['province']->code,
             'city_code' => $loc['city']->code,
+            'regional_leader_id' => $this->makeRegionalLeaderId(),
             'lat' => $coords['lat'],
             'long' => $coords['long'],
         ]);
@@ -216,6 +230,7 @@ class CollegeCrudTest extends TestCase
             'name' => 'Sudah Ada',
             'province_code' => $loc['province']->code,
             'city_code' => $loc['city']->code,
+            'regional_leader_id' => $this->makeRegionalLeaderId(),
             'lat' => $coords['lat'],
             'long' => $coords['long'],
         ])->assertSessionHasErrors(['name']);
@@ -237,6 +252,7 @@ class CollegeCrudTest extends TestCase
             'name' => 'Salah Provinsi',
             'province_code' => $p1->code,
             'city_code' => $cityInP2->code,
+            'regional_leader_id' => $this->makeRegionalLeaderId(),
             'lat' => $coords['lat'],
             'long' => $coords['long'],
         ])->assertSessionHasErrors(['city_code']);
@@ -266,6 +282,7 @@ class CollegeCrudTest extends TestCase
             'name' => 'Baru',
             'province_code' => $loc['province']->code,
             'city_code' => $loc['city']->code,
+            'regional_leader_id' => $this->makeRegionalLeaderId(),
             'lat' => -7.2804,
             'long' => 112.7965,
         ])->assertRedirect(route('admin.colleges.index'))
@@ -296,6 +313,7 @@ class CollegeCrudTest extends TestCase
             'name' => 'Pertama',
             'province_code' => $loc['province']->code,
             'city_code' => $loc['city']->code,
+            'regional_leader_id' => $this->makeRegionalLeaderId(),
             'lat' => $coords['lat'],
             'long' => $coords['long'],
         ])->assertSessionHasErrors(['name']);
@@ -314,5 +332,103 @@ class CollegeCrudTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('colleges', ['id' => $college->id]);
+    }
+
+    public function test_store_persists_regional_leader_id(): void
+    {
+        $this->actingAsAdministrator();
+        $loc = $this->sampleProvinceAndCity();
+        $pw = $this->makeRegionalLeader();
+
+        $this->post(route('admin.colleges.store'), $this->sampleCollegeAttributes($loc, [
+            'name' => 'Kampus Ber-PW',
+            'regional_leader_id' => $pw->id,
+        ]))->assertRedirect(route('admin.colleges.index'));
+
+        $this->assertDatabaseHas('colleges', ['name' => 'Kampus Ber-PW', 'regional_leader_id' => $pw->id]);
+    }
+
+    public function test_store_requires_regional_leader_id(): void
+    {
+        $this->actingAsAdministrator();
+        $loc = $this->sampleProvinceAndCity();
+
+        $this->post(route('admin.colleges.store'), $this->sampleCollegeAttributes($loc, [
+            'name' => 'Tanpa PW',
+        ]))->assertSessionHasErrors(['regional_leader_id']);
+    }
+
+    public function test_update_rejects_unknown_regional_leader_id(): void
+    {
+        $this->actingAsAdministrator();
+        $loc = $this->sampleProvinceAndCity();
+        $college = College::query()->create($this->sampleCollegeAttributes($loc, ['name' => 'Kampus X']));
+
+        $this->put(route('admin.colleges.update', $college), $this->sampleCollegeAttributes($loc, [
+            'name' => 'Kampus X',
+            'regional_leader_id' => 999999,
+        ]))->assertSessionHasErrors(['regional_leader_id']);
+    }
+
+    public function test_destroy_refused_when_college_has_members(): void
+    {
+        $this->actingAsAdministrator();
+        $loc = $this->sampleProvinceAndCity();
+        $college = College::query()->create($this->sampleCollegeAttributes(loc: $loc, overrides: [
+            'name' => 'Masih Dipakai',
+        ]));
+        Member::query()->create(['full_name' => 'Anggota Kampus', 'college_id' => $college->id]);
+
+        $this->delete(route('admin.colleges.destroy', $college))
+            ->assertRedirect(route('admin.colleges.index'))
+            ->assertSessionHas('error', 'Perguruan tinggi tidak bisa dihapus karena masih dipakai 1 anggota.');
+
+        $this->assertDatabaseHas('colleges', ['id' => $college->id]);
+    }
+
+    public function test_index_filters_colleges_without_regional_leader(): void
+    {
+        $this->actingAsAdministrator();
+        $loc = $this->sampleProvinceAndCity();
+        $deletedLeader = RegionalLeader::query()->create(['code' => 'PWDEL', 'name' => 'PW Dihapus']);
+
+        College::query()->create($this->sampleCollegeAttributes(loc: $loc, overrides: [
+            'name' => 'Kampus Ber PW',
+            'regional_leader_id' => $this->makeRegionalLeaderId(),
+        ]));
+        College::query()->create($this->sampleCollegeAttributes(loc: $loc, overrides: [
+            'name' => 'Kampus Tanpa PW',
+        ]));
+        College::query()->create($this->sampleCollegeAttributes(loc: $loc, overrides: [
+            'name' => 'Kampus PW Terhapus',
+            'regional_leader_id' => $deletedLeader->id,
+        ]));
+        $deletedLeader->delete();
+
+        $this->get(route('admin.colleges.index', ['regional_leader_id' => 'none']))
+            ->assertOk()
+            ->assertSee('Kampus Tanpa PW')
+            ->assertSee('Kampus PW Terhapus')
+            ->assertDontSee('Kampus Ber PW');
+    }
+
+    public function test_index_filters_by_regional_leader(): void
+    {
+        $this->actingAsAdministrator();
+        $loc = $this->sampleProvinceAndCity();
+        $leaderId = $this->makeRegionalLeaderId();
+
+        College::query()->create($this->sampleCollegeAttributes(loc: $loc, overrides: [
+            'name' => 'Kampus Ber PW',
+            'regional_leader_id' => $leaderId,
+        ]));
+        College::query()->create($this->sampleCollegeAttributes(loc: $loc, overrides: [
+            'name' => 'Kampus Tanpa PW',
+        ]));
+
+        $this->get(route('admin.colleges.index', ['regional_leader_id' => $leaderId]))
+            ->assertOk()
+            ->assertSee('Kampus Ber PW')
+            ->assertDontSee('Kampus Tanpa PW');
     }
 }

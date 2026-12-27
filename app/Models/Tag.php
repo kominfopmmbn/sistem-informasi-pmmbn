@@ -31,25 +31,26 @@ class Tag extends Model
             $base = 'tag';
         }
 
-        $slug = $base;
-        $suffix = 2;
+        // Termasuk tag terhapus: slug-nya masih menempati indeks unik.
+        $sameBase = static::withTrashed()
+            ->where(fn ($query) => $query->where('slug', $base)->orWhere('slug', 'like', $base.'-%'))
+            ->get()
+            ->filter(fn (self $tag) => preg_match('/\A'.preg_quote($base, '/').'(-\d+)?\z/', $tag->slug) === 1);
 
-        while (true) {
-            $existing = static::query()->where('slug', $slug)->first();
-
-            if (! $existing) {
-                return static::create([
-                    'title' => $title,
-                    'slug' => $slug,
-                ]);
-            }
-
-            if (strcasecmp($existing->title, $title) === 0) {
-                return $existing;
-            }
-
-            $slug = $base.'-'.$suffix;
-            $suffix++;
+        $existing = $sameBase->first(fn (self $tag) => ! $tag->trashed() && strcasecmp($tag->title, $title) === 0);
+        if ($existing !== null) {
+            return $existing;
         }
+
+        $usedSlugs = $sameBase->pluck('slug')->flip();
+        $slug = $base;
+        for ($suffix = 2; $usedSlugs->has($slug); $suffix++) {
+            $slug = $base.'-'.$suffix;
+        }
+
+        return static::create([
+            'title' => $title,
+            'slug' => $slug,
+        ]);
     }
 }

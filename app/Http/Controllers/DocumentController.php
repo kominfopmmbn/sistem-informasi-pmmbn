@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreDocumentRequest;
 use App\Http\Requests\UpdateDocumentRequest;
 use App\Models\Document;
+use App\Support\UploadedMedia;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class DocumentController extends Controller
     public function store(StoreDocumentRequest $request): RedirectResponse
     {
         $document = Document::create($request->safe()->only('title'));
-        $document->addMediaFromRequest('file')->toMediaCollection(Document::FILE_COLLECTION);
+        UploadedMedia::attach($document, $request->file('file'), Document::FILE_COLLECTION);
 
         return redirect()
             ->route('admin.documents.index')
@@ -61,7 +62,7 @@ class DocumentController extends Controller
         $document->update($request->safe()->only('title'));
 
         if ($request->hasFile('file')) {
-            $document->addMediaFromRequest('file')->toMediaCollection(Document::FILE_COLLECTION);
+            UploadedMedia::attach($document, $request->file('file'), Document::FILE_COLLECTION);
         }
 
         return redirect()
@@ -75,6 +76,8 @@ class DocumentController extends Controller
      */
     public function destroy(Document $document): RedirectResponse
     {
+        // Berkas ada di disk publik; soft delete tidak menghapusnya otomatis.
+        $document->clearMediaCollection(Document::FILE_COLLECTION);
         $document->delete();
 
         return redirect()

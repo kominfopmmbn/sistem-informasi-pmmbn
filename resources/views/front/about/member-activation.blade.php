@@ -47,7 +47,7 @@
             <div class="col-lg-8 col-md-10">
                 @foreach ($memberActivation?->media()->where('collection_name', \App\Models\Member::SUPPORTING_DOCUMENTS_COLLECTION)->get() ?? collect() as $m)
                     <form id="member-supporting-delete-{{ $m->getKey() }}"
-                        action="{{ route('admin.member-activations.supporting-media.destroy', ['member_activation' => $memberActivation, 'media' => $m]) }}"
+                        action="{{ URL::temporarySignedRoute('about.member-activation.supporting-media.destroy', now()->addMinutes(30), ['member_activation' => $memberActivation, 'media' => $m]) }}"
                         method="POST" class="d-none" aria-hidden="true">
                         @csrf
                         @method('DELETE')
@@ -269,8 +269,8 @@
                                     <ul class="list-unstyled mb-0 mt-2">
                                         @foreach ($supportingMedia as $m)
                                             <li class="d-flex flex-wrap align-items-center gap-2 py-2">
-                                                <a href="{{ $m->getUrl() }}" target="_blank" rel="noopener noreferrer"
-                                                    class="text-break">{{ $m->file_name }}</a>
+                                                <a href="{{ URL::temporarySignedRoute('about.member-activation.supporting-media.show', now()->addMinutes(30), ['member_activation' => $memberActivation, 'media' => $m]) }}" target="_blank" rel="noopener noreferrer"
+                                                    class="text-break">{{ \App\Support\UploadedMedia::displayName($m) }}</a>
                                                 {{-- @can('members.update') --}}
                                                     <button type="submit" form="member-supporting-delete-{{ $m->getKey() }}"
                                                         class="btn btn-sm btn-outline-danger"
@@ -404,7 +404,8 @@
     <script src="{{ asset('assets/vendor/libs/dropzone/dropzone.js') }}"></script>
     <script src="{{ asset('assets/js/admin-member-form.js') }}?v={{ filemtime(public_path('assets/js/admin-member-form.js')) }}"></script>
     <script>
-        let isVerfiedEmail = false;
+        // Email yang sudah lolos OTP di sesi ini (mis. setelah gagal validasi) tidak perlu OTP lagi.
+        let isVerfiedEmail = @json($emailAlreadyVerified);
 
         // Ambil teks label sebuah field (tanpa tanda bintang) untuk menyusun pesan validasi.
         const requiredFieldLabel = (id) => {
@@ -491,6 +492,11 @@
                     }
                 });
 
+            // Verifikasi hanya berlaku untuk email yang diverifikasi.
+            $('#member_email').on('input', function() {
+                isVerfiedEmail = false;
+            });
+
             // Navigasi antar langkah.
             $('#btn-step-next').on('click', function() {
                 if (validateRequiredFields($('#member-form .member-step[data-step="1"]'))) {
@@ -512,14 +518,14 @@
 
             $('#member-form').submit(function(event) {
                 event.preventDefault();
-                // Jika sudah verified, langsung submit form ke server
-                if (isVerfiedEmail) {
-                    this.submit(); // ✅ Native DOM submit, bypass jQuery event
+                // Validasi field wajib (border merah + pesan di bawah input)
+                if (!validateRequiredFields()) {
                     return;
                 }
 
-                // Validasi field wajib (border merah + pesan di bawah input)
-                if (!validateRequiredFields()) {
+                // Jika sudah verified, langsung submit form ke server
+                if (isVerfiedEmail) {
+                    this.submit(); // ✅ Native DOM submit, bypass jQuery event
                     return;
                 }
 

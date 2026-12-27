@@ -39,7 +39,7 @@
 
   if (!W.length) {
     $('judul').textContent = 'Data belum tersedia';
-    $('zones').innerHTML = '<section class="box zone"><p class="empty-state">Belum ada data wilayah untuk ditampilkan.</p></section>';
+    $('zones').innerHTML = '<section class="box zone"><p class="empty-state">Belum ada data provinsi untuk ditampilkan.</p></section>';
     $('pilih').disabled = true;
     return;
   }
@@ -59,7 +59,7 @@
   var hasZona = Array.isArray(w.zonaList) && w.zonaList.length > 0;
 
   var kpis = [[fmt(s.k), 'Kampus'], [fmt(s.a), 'Anggota aktif']];
-  if (hasZona) kpis.push([fmt(w.zonaList.length), 'Zona']);
+  kpis.push([fmt(w.jumlahWilayah), 'Wilayah']);
   kpis.push([porsi, 'Dari total anggota nasional']);
 
   $('kpis').innerHTML = kpis.map(function (k) {
@@ -74,7 +74,7 @@
       return '<tr><td class="no">' + (i + 1) + '</td><td class="bold">' + esc(k.n) + '</td><td class="num">' + fmt(k.a) + '</td></tr>';
     }).join('');
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col" class="no">No</th><th scope="col">Kampus</th><th scope="col" class="num">Anggota aktif</th></tr></thead>' +
-      '<tbody>' + rows + '</tbody><tfoot><tr><td></td><td>Total</td><td class="num">' + fmt(sumA(list)) + '</td></tr></tfoot></table></div>';
+      '<tbody>' + rows + '</tbody><tfoot><tr><td class="no"></td><td>Total</td><td class="num">' + fmt(sumA(list)) + '</td></tr></tfoot></table></div>';
   }
 
   var html;
@@ -85,7 +85,7 @@
         '<div class="sub">' + fmt(ks.length) + ' kampus · ' + fmt(sumA(ks)) + ' anggota aktif</div>' + table(ks) + '</section>';
     }).join('');
   } else {
-    html = '<section class="box zone"><h2>Kampus di wilayah ini</h2>' + table(kampusAll) + '</section>';
+    html = '<section class="box zone"><h2>Kampus di provinsi ini</h2>' + table(kampusAll) + '</section>';
   }
   $('zones').innerHTML = html;
 

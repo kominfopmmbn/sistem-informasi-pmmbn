@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Models\MemberActivationEmailOtpVerification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -44,6 +45,7 @@ class MemberActivationEmailVerification extends Notification implements ShouldQu
             ->subject('OTP Verifikasi Email')
             ->line('Silakan verifikasi email Anda dengan menggunakan kode OTP berikut:')
             ->line($this->data['otp'])
+            ->line('Kode berlaku '.MemberActivationEmailOtpVerification::OTP_TTL_MINUTES.' menit. Jangan berikan kode ini kepada siapa pun.')
             ->line('Jika Anda tidak meminta verifikasi email, silakan abaikan pesan ini.');
     }
 

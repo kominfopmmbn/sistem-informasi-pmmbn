@@ -69,4 +69,14 @@ class ArticleIndexFilterTest extends TestCase
         $this->get('/article')
             ->assertRedirect(route('article.index', 'berita'));
     }
+
+    public function test_visitor_cannot_choose_page_size_or_break_search(): void
+    {
+        $category = $this->category();
+        $this->article($category, 'Banjir Bandang', '2026-01-10');
+        $default = $this->get(route('article.index', $category->slug))->viewData('articles')->perPage();
+
+        $response = $this->get(route('article.index', [$category->slug, 'per_page' => 100000, 'q' => ['x']]))->assertOk();
+        $this->assertSame($default, $response->viewData('articles')->perPage());
+    }
 }

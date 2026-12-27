@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Gender;
+use App\Support\MemberStatistics;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,7 +25,6 @@ use Spatie\MediaLibrary\InteractsWithMedia;
     'address',
     'village_code',
     'college_id',
-    'regional_leader_id',
     'is_created_from_member_activation',
     'member_activation_id',
 ])]
@@ -106,6 +106,7 @@ class Member extends Model implements HasMedia
             'file',
             'max:'.$maxKb,
             'mimes:'.self::supportingDocumentMimeList(),
+            'extensions:'.self::supportingDocumentMimeList(),
         ];
     }
 
@@ -116,6 +117,12 @@ class Member extends Model implements HasMedia
         static::created($forget);   // count +1
         static::deleted($forget);   // count -1 (soft delete; fire juga saat forceDelete baris aktif)
         static::restored($forget);  // count +1 lagi
+
+        // Statistik per kampus/angkatan berubah juga saat college_id diubah, jadi forget pada saved.
+        $forgetStats = fn () => Cache::forget(MemberStatistics::CACHE_KEY);
+        static::saved($forgetStats);
+        static::deleted($forgetStats);
+        static::restored($forgetStats);
     }
 
     protected function casts(): array
@@ -131,7 +138,9 @@ class Member extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection(self::SUPPORTING_DOCUMENTS_COLLECTION);
+        // Data pribadi: disk privat, hanya dibuka lewat route yang mengecek hak akses.
+        $this->addMediaCollection(self::SUPPORTING_DOCUMENTS_COLLECTION)
+            ->useDisk(config('media-library.private_disk_name'));
     }
 
     public function placeOfBirthCity(): BelongsTo
@@ -147,11 +156,6 @@ class Member extends Model implements HasMedia
     public function college(): BelongsTo
     {
         return $this->belongsTo(College::class);
-    }
-
-    public function regionalLeader(): BelongsTo
-    {
-        return $this->belongsTo(RegionalLeader::class);
     }
 
     public function kta(): HasOne

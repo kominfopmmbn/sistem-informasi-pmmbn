@@ -40,9 +40,9 @@ class UpdateArticleRequest extends FormRequest
             'published_at' => $isPublish
                 ? ['required', 'date']
                 : ['nullable', 'date'],
-            'cover_photo' => ['nullable', 'image', 'max:5120'],
+            'cover_photo' => ['nullable', 'image', 'extensions:jpg,jpeg,png,gif,webp,bmp,avif', 'max:5120'],
             'remove_cover' => ['sometimes', 'boolean'],
-            'tags' => ['nullable', 'array'],
+            'tags' => ['nullable', 'array', 'max:20'],
             'tags.*' => ['string', 'max:100'],
         ];
     }

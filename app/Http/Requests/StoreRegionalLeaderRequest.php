@@ -15,7 +15,7 @@ class StoreRegionalLeaderRequest extends FormRequest
     {
         return [
             'code' => ['required', 'string', 'max:50', 'unique:regional_leaders,code'],
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', 'unique:regional_leaders,name'],
         ];
     }
 }

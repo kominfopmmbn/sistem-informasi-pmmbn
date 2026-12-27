@@ -17,14 +17,21 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required|email',
             'password' => 'required',
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Password wajib diisi.',
         ]);
 
         if (Auth::attempt($request->only('email', 'password'), $request->boolean('remember-me'))) {
             $request->session()->regenerate();
+
             return redirect()->intended(route('admin.dashboard.index'));
         }
 
-        return redirect()->route('admin.auth.login')->with('error', 'Invalid email or password');
+        return redirect()->route('admin.auth.login')
+            ->withInput($request->only('email', 'remember-me'))
+            ->with('error', 'Email atau password salah.');
     }
 
     public function logout(Request $request)
@@ -32,6 +39,7 @@ class AuthController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect()->route('admin.auth.login');
     }
 }

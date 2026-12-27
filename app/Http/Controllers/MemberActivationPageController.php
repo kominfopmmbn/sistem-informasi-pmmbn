@@ -7,9 +7,11 @@ use App\Http\Requests\StoreMemberActivationRequest;
 use App\Models\City;
 use App\Models\Member;
 use App\Models\MemberActivation;
-use App\Models\Village;
 use App\Models\MemberActivationEmailOtpVerification;
+use App\Models\Village;
 use App\Notifications\MemberActivationEmailVerification;
+use App\Support\UploadedMedia;
+use App\Support\VerifiedActivationEmail;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +22,8 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\View;
 use Laravolt\Indonesia\Models\Province;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MemberActivationPageController extends Controller
 {
@@ -27,6 +31,12 @@ class MemberActivationPageController extends Controller
     {
         $memberActivation = null;
         if ($request->filled('member_activation_id')) {
+            abort_unless(
+                $request->hasValidSignature(),
+                Response::HTTP_FORBIDDEN,
+                'Tautan aktivasi ulang tidak berlaku atau sudah kedaluwarsa. Silakan daftar ulang lewat formulir.',
+            );
+
             try {
                 $memberActivationId = decrypt($request->input('member_activation_id'));
             } catch (DecryptException $e) {
@@ -73,7 +83,7 @@ class MemberActivationPageController extends Controller
             }
         }
 
-        $existingSupportingCount = 0;
+        $existingSupportingCount = $memberActivation?->media->count() ?? 0;
         $maxNewSupportingFiles = max(
             0,
             min(
@@ -93,7 +103,14 @@ class MemberActivationPageController extends Controller
             $errorBag->has('supporting_documents')
             || collect($errorBag->keys())->contains(fn ($key) => str_starts_with((string) $key, 'supporting_documents.'));
 
+        // Setelah gagal validasi, email yang sudah lolos OTP di sesi ini tidak perlu diverifikasi ulang.
+        $emailAlreadyVerified = VerifiedActivationEmail::matches(
+            $request->session(),
+            old('email', $memberActivation?->email),
+        );
+
         return view('front.about.member-activation', compact(
+            'emailAlreadyVerified',
             'provinces',
             'placeCode',
             'placeName',
@@ -112,14 +129,44 @@ class MemberActivationPageController extends Controller
         ));
     }
 
+    /** Dokumen milik pendaftaran yang ditolak, dibuka lewat URL bertanda tangan dari halaman aktivasi ulang. */
+    public function showSupportingMedia(MemberActivation $member_activation, Media $media): StreamedResponse
+    {
+        $this->assertRejectedOwner($member_activation, $media);
+
+        return UploadedMedia::response($media);
+    }
+
+    /** Pemohon menghapus dokumennya sendiri; akses sama dengan showSupportingMedia(). */
+    public function destroySupportingMedia(MemberActivation $member_activation, Media $media): RedirectResponse
+    {
+        $this->assertRejectedOwner($member_activation, $media);
+        $media->delete();
+
+        return redirect()->back();
+    }
+
+    private function assertRejectedOwner(MemberActivation $activation, Media $media): void
+    {
+        abort_unless(
+            $activation->currentStatus?->isRejected()
+                && $media->model()->is($activation)
+                && $media->collection_name === Member::SUPPORTING_DOCUMENTS_COLLECTION,
+            404,
+        );
+    }
+
     public function store(StoreMemberActivationRequest $request): RedirectResponse
     {
         DB::beginTransaction();
 
-        $memberActivation = MemberActivation::query()->updateOrCreate(
-            ['email' => $request->email],
-            $request->validatedPersistable()
-        );
+        // Identitas pendaftaran adalah email. Pengajuan yang dihapus admin dibuka lagi tanpa dokumen lamanya.
+        $memberActivation = MemberActivation::withTrashed()->lockForUpdate()->firstOrNew(['email' => $request->input('email')]);
+        if ($memberActivation->trashed()) {
+            $memberActivation->clearMediaCollection(Member::SUPPORTING_DOCUMENTS_COLLECTION);
+            $memberActivation->restore();
+        }
+        $memberActivation->fill($request->validatedPersistable())->save();
         MemberController::attachSupportingDocumentsFromRequest($request, $memberActivation);
 
         $statusLog = $memberActivation->memberActivationStatusLogs()->make([
@@ -130,6 +177,9 @@ class MemberActivationPageController extends Controller
 
         DB::commit();
 
+        // Satu verifikasi untuk satu pengiriman; perubahan berikutnya perlu OTP baru.
+        VerifiedActivationEmail::forget($request->session());
+
         return redirect()
             ->route('about.member-activation.index')
             ->with('success', 'Pendaftaran berhasil. Silakan tunggu konfirmasi dari pihak kami.');
@@ -137,22 +187,17 @@ class MemberActivationPageController extends Controller
 
     public function sendVerificationEmail(Request $request): JsonResponse
     {
+        $request->merge(['email' => VerifiedActivationEmail::normalize($request->input('email'))]);
         $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', ...VerifiedActivationEmail::formatRules()],
         ]);
 
-        $otp = rand(100000, 999999);
+        [$verification, $otp] = MemberActivationEmailOtpVerification::issue($request->input('email'));
 
-        // Search by email only, update or create with new OTP
-        $member_activation_email_otp_verification = MemberActivationEmailOtpVerification::updateOrCreate(
-            ['email' => $request->email],        // search criteria
-            ['otp' => $otp]                      // values to set
-        );
-
-        Notification::send(
-            $member_activation_email_otp_verification,
-            new MemberActivationEmailVerification($member_activation_email_otp_verification->toArray())
-        );
+        Notification::send($verification, new MemberActivationEmailVerification([
+            'email' => $verification->email,
+            'otp' => $otp,
+        ]));
 
         return response()->json([
             'success' => true,
@@ -162,24 +207,20 @@ class MemberActivationPageController extends Controller
 
     public function verifyEmail(Request $request): JsonResponse
     {
+        $request->merge(['email' => VerifiedActivationEmail::normalize($request->input('email'))]);
         $request->validate([
-            'email' => ['required', 'email'],
-            'otp' => ['required', 'string'],
+            'email' => ['required', ...VerifiedActivationEmail::formatRules()],
+            'otp' => ['required', 'string', 'max:20'],
         ]);
 
-        $member_activation_email_otp_verification = MemberActivationEmailOtpVerification::query()
-            ->where('email', $request->email)
-            ->where('otp', $request->otp)
-            ->first();
-        if (! $member_activation_email_otp_verification) {
+        if (! MemberActivationEmailOtpVerification::attempt($request->input('email'), $request->input('otp'))) {
             return response()->json([
                 'success' => false,
-                'message' => 'OTP tidak valid.',
+                'message' => 'OTP tidak valid atau sudah kedaluwarsa. Bila sudah beberapa kali gagal, kirim ulang OTP.',
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        $member_activation_email_otp_verification->verified_at = now();
-        $member_activation_email_otp_verification->save();
+        VerifiedActivationEmail::remember($request->session(), $request->input('email'));
 
         return response()->json([
             'success' => true,

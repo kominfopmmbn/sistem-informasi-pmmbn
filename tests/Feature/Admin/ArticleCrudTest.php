@@ -713,4 +713,42 @@ class ArticleCrudTest extends TestCase
             'is_draft' => true,
         ]);
     }
+
+    public function test_deleting_published_article_requires_publish_permission(): void
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo($this->articleEditorPermissions());
+        $this->actingAs($user);
+        $category = Category::query()->create(['title' => 'Berita', 'slug' => 'berita']);
+        $make = fn (string $slug, bool $draft) => Article::query()->create([
+            'category_id' => $category->id, 'title' => $slug, 'slug' => $slug, 'content' => '<p>x</p>', 'is_draft' => $draft, 'published_at' => now(),
+        ]);
+        $published = $make('terbit', false);
+
+        $this->delete(route('admin.articles.destroy', $published))->assertForbidden();
+        $this->delete(route('admin.articles.destroy', $make('draf', true)))->assertRedirect();
+
+        $user->givePermissionTo('articles.publish');
+        $this->delete(route('admin.articles.destroy', $published))->assertRedirect();
+    }
+
+    public function test_tag_slug_collisions_are_resolved_with_constant_queries(): void
+    {
+        foreach (['a!', 'a!!', 'a!!!'] as $title) {
+            Tag::findOrCreateFromTitle($title);
+        }
+        Tag::query()->where('slug', 'a-3')->firstOrFail()->delete();
+        Tag::query()->create(['title' => 'A Lain', 'slug' => 'a-lain']);
+
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $this->assertSame('a-4', Tag::findOrCreateFromTitle('a?')->slug);
+        $this->assertCount(2, \Illuminate\Support\Facades\DB::getQueryLog());
+        $this->assertSame('a-2', Tag::findOrCreateFromTitle('A!!')->slug);
+    }
+
+    public function test_store_rejects_too_many_tags(): void
+    {
+        $this->actingAsUser();
+        $this->post(route('admin.articles.store'), ['tags' => array_map(fn ($i) => "tag $i", range(1, 21))])->assertSessionHasErrors('tags');
+    }
 }

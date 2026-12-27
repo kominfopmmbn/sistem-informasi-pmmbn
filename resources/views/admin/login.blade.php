@@ -1,6 +1,6 @@
 @extends('admin.layouts.guest')
 
-@section('title', 'Login')
+@section('title', 'Masuk')
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/vendor/libs/@form-validation/form-validation.css') }}" />
@@ -12,7 +12,7 @@
 
   <div class="authentication-wrapper authentication-cover">
     <!-- Logo -->
-    <a href="index.html" class="app-brand auth-cover-brand gap-2">
+    <a href="{{ route('home.index') }}" class="app-brand auth-cover-brand gap-2">
       <span class="app-brand-logo demo">
         <img src="{{ asset('assets/img/logo/pmmbn.png') }}" alt="PMMBN" class="img-fluid" width="40">
       </span>
@@ -26,7 +26,7 @@
           <img
             src="{{ asset('assets/img/illustrations/boy-with-rocket-light.png') }}"
             class="img-fluid"
-            alt="Login image"
+            alt=""
             width="700"
             data-app-dark-img="illustrations/boy-with-rocket-dark.png"
             data-app-light-img="illustrations/boy-with-rocket-light.png" />
@@ -37,11 +37,11 @@
       <!-- Login -->
       <div class="d-flex col-12 col-lg-5 col-xl-4 align-items-center authentication-bg p-sm-12 p-6">
         <div class="w-px-400 mx-auto mt-sm-12 mt-8">
-          <h4 class="mb-1">Welcome to PMMBN! 👋</h4>
-          <p class="mb-6">Please sign-in to your account and start the adventure</p>
+          <h4 class="mb-1">Masuk ke panel admin</h4>
+          <p class="mb-6">Gunakan email dan password akun pengurus Anda.</p>
 
           @if (session('error'))
-            <div class="alert alert-danger">
+            <div class="alert alert-danger" role="alert">
               {{ session('error') }}
             </div>
           @endif
@@ -50,13 +50,17 @@
             <div class="mb-6 form-control-validation">
               <label for="email" class="form-label">Email</label>
               <input
-                type="text"
-                class="form-control"
+                type="email"
+                class="form-control @error('email') is-invalid @enderror"
                 id="email"
                 name="email"
-                placeholder="Enter your email"
+                placeholder="Masukkan email"
+                autocomplete="username"
                 value="{{ old('email') }}"
                 autofocus />
+              @error('email')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
             </div>
             <div class="form-password-toggle form-control-validation">
               <label class="form-label" for="password">Password</label>
@@ -64,55 +68,25 @@
                 <input
                   type="password"
                   id="password"
-                  class="form-control"
+                  class="form-control @error('password') is-invalid @enderror"
                   name="password"
+                  autocomplete="current-password"
                   placeholder="&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;"
-                  aria-describedby="password" />
+                  />
                 <span class="input-group-text cursor-pointer"><i class="icon-base bx bx-hide"></i></span>
               </div>
+              @error('password')
+                <div class="invalid-feedback d-block">{{ $message }}</div>
+              @enderror
             </div>
-            <div class="my-7">
-              <div class="d-flex justify-content-between">
-                <div class="form-check mb-0">
-                  <input class="form-check-input" type="checkbox" id="remember-me" name="remember-me" />
-                  <label class="form-check-label" for="remember-me">Remember Me</label>
-                </div>
-                <a href="auth-forgot-password-cover.html">
-                  <p class="mb-0">Forgot Password?</p>
-                </a>
-              </div>
+            <div class="form-check my-7">
+              <input class="form-check-input" type="checkbox" id="remember-me" name="remember-me" value="1" @checked(old('remember-me')) />
+              <label class="form-check-label" for="remember-me">Ingat saya</label>
             </div>
-            <button class="btn btn-primary d-grid w-100">Sign in</button>
+            <button type="submit" class="btn btn-primary d-grid w-100">Masuk</button>
           </form>
 
-          <p class="text-center">
-            <span>New on our platform?</span>
-            <a href="auth-register-cover.html">
-              <span>Create an account</span>
-            </a>
-          </p>
-
-          <div class="divider my-6">
-            <div class="divider-text">or</div>
-          </div>
-
-          <div class="d-flex justify-content-center">
-            <a href="javascript:;" class="btn btn-sm btn-icon rounded-circle btn-text-facebook me-1_5">
-              <i class="icon-base bx bxl-facebook-circle icon-20px"></i>
-            </a>
-
-            <a href="javascript:;" class="btn btn-sm btn-icon rounded-circle btn-text-twitter me-1_5">
-              <i class="icon-base bx bxl-twitter icon-20px"></i>
-            </a>
-
-            <a href="javascript:;" class="btn btn-sm btn-icon rounded-circle btn-text-github me-1_5">
-              <i class="icon-base bx bxl-github icon-20px"></i>
-            </a>
-
-            <a href="javascript:;" class="btn btn-sm btn-icon rounded-circle btn-text-google-plus">
-              <i class="icon-base bx bxl-google icon-20px"></i>
-            </a>
-          </div>
+          <p class="text-center mb-0">Lupa password? Hubungi Administrator untuk mengaturnya ulang.</p>
         </div>
       </div>
       <!-- /Login -->

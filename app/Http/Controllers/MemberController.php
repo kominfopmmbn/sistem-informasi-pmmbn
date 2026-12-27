@@ -6,6 +6,7 @@ use App\Http\Requests\StoreMemberRequest;
 use App\Http\Requests\UpdateMemberRequest;
 use App\Models\Member;
 use App\Models\MemberActivation;
+use App\Support\UploadedMedia;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -13,6 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Laravolt\Indonesia\Models\Province;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MemberController extends Controller
 {
@@ -76,7 +78,7 @@ class MemberController extends Controller
             'village.district.city.province',
             'college.city',
             'college.province',
-            'regionalLeader',
+            'college.regionalLeader',
             'kta',
             'media' => fn ($q) => $q->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION),
         ]);
@@ -133,6 +135,17 @@ class MemberController extends Controller
         $member->kta()->updateOrCreate([], ['number' => $ktaNumber, 'is_manual' => true]);
     }
 
+    /** Buka satu dokumen pendukung dari disk privat. */
+    public function showSupportingMedia(Member $member, Media $media): StreamedResponse
+    {
+        abort_unless(
+            $media->model()->is($member) && $media->collection_name === Member::SUPPORTING_DOCUMENTS_COLLECTION,
+            404,
+        );
+
+        return UploadedMedia::response($media);
+    }
+
     /** Hapus satu lampiran koleksi pendukung (hanya milik anggota ini). */
     public function destroySupportingMedia(Member $member, Media $media): RedirectResponse
     {
@@ -161,7 +174,7 @@ class MemberController extends Controller
 
         foreach ($files as $file) {
             if ($file instanceof UploadedFile && $file->isValid()) {
-                $member->addMedia($file)->toMediaCollection(Member::SUPPORTING_DOCUMENTS_COLLECTION);
+                UploadedMedia::attach($member, $file, Member::SUPPORTING_DOCUMENTS_COLLECTION);
             }
         }
     }

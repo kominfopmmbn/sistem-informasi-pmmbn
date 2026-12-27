@@ -28,7 +28,7 @@
             'Lokasi kampus' => $college
                 ? collect([$college->city?->name, $college->province?->name])->filter()->implode(', ')
                 : null,
-            'Pimpinan wilayah' => $member->regionalLeader?->name,
+            'Pimpinan wilayah' => $member->college?->regionalLeader?->name,
         ],
         'Domisili' => [
             'Alamat' => $member->address,
@@ -50,7 +50,6 @@
         'Tempat lahir' => $member->place_of_birth_code,
         'Tanggal lahir' => $member->date_of_birth,
         'Perguruan tinggi' => $member->college_id,
-        'Pimpinan wilayah' => $member->regional_leader_id,
         'Desa / Kelurahan' => $member->village_code,
         'Alamat' => $member->address,
         'Dokumen pendukung' => $supportingMedia->isEmpty() ? null : true,
@@ -90,10 +89,10 @@
                 <div class="bg-body h-100 p-6 d-flex flex-column justify-content-center">
                     @if ($kta)
                         <div class="member-kta-preview" data-kta-preview>
-                            <iframe src="{{ route('kta.show', ['ktaNumber' => $kta->number, 'type' => 'view']) }}"
+                            <iframe src="{{ route('kta.show', ['ktaToken' => $kta->public_token, 'type' => 'view']) }}"
                                 title="Pratinjau KTA {{ $kta->number }}" tabindex="-1" loading="lazy"
                                 aria-hidden="true"></iframe>
-                            <a href="{{ route('kta.show', ['ktaNumber' => $kta->number]) }}" target="_blank"
+                            <a href="{{ route('kta.show', ['ktaToken' => $kta->public_token]) }}" target="_blank"
                                 class="member-kta-preview-link" aria-label="Buka KTA {{ $kta->number }} (PDF)"></a>
                         </div>
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-5">
@@ -104,7 +103,7 @@
                                     {{ $kta->is_manual ? 'Nomor manual (anggota khusus)' : 'Nomor otomatis' }}
                                 </div>
                             </div>
-                            <a href="{{ route('kta.show', ['ktaNumber' => $kta->number]) }}" target="_blank"
+                            <a href="{{ route('kta.show', ['ktaToken' => $kta->public_token]) }}" target="_blank"
                                 class="btn btn-primary">
                                 <i class="icon-base bx bx-printer me-1"></i> Buka PDF
                             </a>
@@ -246,7 +245,7 @@
                     @endphp
                     <li class="list-group-item d-flex align-items-center gap-4 px-6 py-3">
                         @if (str_starts_with((string) $m->mime_type, 'image/'))
-                            <img src="{{ $m->getUrl() }}" alt="" class="member-doc-thumb rounded flex-shrink-0"
+                            <img src="{{ route('admin.members.supporting-media.show', ['member' => $member, 'media' => $m]) }}" alt="" class="member-doc-thumb rounded flex-shrink-0"
                                 loading="lazy">
                         @else
                             <div class="avatar flex-shrink-0">
@@ -256,16 +255,16 @@
                             </div>
                         @endif
                         <div class="flex-grow-1 member-min-w-0">
-                            <a href="{{ $m->getUrl() }}" target="_blank" rel="noopener noreferrer"
-                                class="d-block text-heading text-truncate">{{ $m->file_name }}</a>
+                            <a href="{{ route('admin.members.supporting-media.show', ['member' => $member, 'media' => $m]) }}" target="_blank" rel="noopener noreferrer"
+                                class="d-block text-heading text-truncate">{{ \App\Support\UploadedMedia::displayName($m) }}</a>
                             <div class="small text-body-secondary">
                                 {{ strtoupper($m->extension) }} · {{ $m->human_readable_size }} ·
                                 diunggah {{ $m->created_at->translatedFormat('j M Y') }}
                             </div>
                         </div>
-                        <a href="{{ $m->getUrl() }}" target="_blank" rel="noopener noreferrer"
+                        <a href="{{ route('admin.members.supporting-media.show', ['member' => $member, 'media' => $m]) }}" target="_blank" rel="noopener noreferrer"
                             class="btn btn-sm btn-icon btn-text-secondary flex-shrink-0"
-                            title="Buka {{ $m->file_name }}" aria-label="Buka {{ $m->file_name }}">
+                            title="Buka {{ \App\Support\UploadedMedia::displayName($m) }}" aria-label="Buka {{ \App\Support\UploadedMedia::displayName($m) }}">
                             <i class="icon-base bx bx-link-external"></i>
                         </a>
                     </li>

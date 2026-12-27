@@ -25,7 +25,12 @@ class UpdateRegionalLeaderRequest extends FormRequest
                 'max:50',
                 Rule::unique('regional_leaders', 'code')->ignore($regionalLeader->getKey()),
             ],
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('regional_leaders', 'name')->ignore($regionalLeader->getKey()),
+            ],
         ];
     }
 }

@@ -36,8 +36,8 @@ class StoreArticleRequest extends FormRequest
             'published_at' => $isPublish
                 ? ['required', 'date']
                 : ['nullable', 'date'],
-            'cover_photo' => ['nullable', 'image', 'max:5120'],
-            'tags' => ['nullable', 'array'],
+            'cover_photo' => ['nullable', 'image', 'extensions:jpg,jpeg,png,gif,webp,bmp,avif', 'max:5120'],
+            'tags' => ['nullable', 'array', 'max:20'],
             'tags.*' => ['string', 'max:100'],
         ];
     }

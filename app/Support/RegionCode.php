@@ -6,6 +6,8 @@ use App\Models\City;
 use App\Models\District;
 use App\Models\Province;
 use App\Models\Village;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Generator kode wilayah (Kemendagri) berdasarkan formula hirarki:
@@ -64,6 +66,11 @@ class RegionCode
 
         $city->update(['code' => $newCityCode, 'updated_at' => now()]);
 
+        self::replaceMemberCode(column: 'place_of_birth_code', oldCode: $oldCityCode, newCode: $newCityCode);
+        DB::table('colleges')->where('city_code', $oldCityCode)
+            ->update(['city_code' => $newCityCode, 'province_code' => $city->province_code]);
+        Cache::forget(MemberStatistics::CACHE_KEY);
+
         foreach ($districts as $district) {
             $newDistrictCode = $newCityCode.substr((string) $district->code, strlen($oldCityCode));
             self::recodeDistrict(district: $district, newDistrictCode: $newDistrictCode);
@@ -83,7 +90,50 @@ class RegionCode
 
         foreach ($villages as $village) {
             $newVillageCode = $newDistrictCode.substr((string) $village->code, strlen($oldDistrictCode));
-            $village->update(['code' => $newVillageCode, 'updated_at' => now()]);
+            self::recodeVillage(village: $village, newVillageCode: $newVillageCode);
+        }
+    }
+
+    /** Ubah kode desa beserta domisili anggota & aktivasi yang memakainya. Panggil di dalam DB::transaction. */
+    public static function recodeVillage(Village $village, string $newVillageCode): void
+    {
+        $oldVillageCode = (string) $village->code;
+
+        $village->update(['code' => $newVillageCode, 'updated_at' => now()]);
+        self::replaceMemberCode(column: 'village_code', oldCode: $oldVillageCode, newCode: $newVillageCode);
+    }
+
+    /** Desa masih menjadi domisili anggota/aktivasi (termasuk yang terhapus, karena bisa dipulihkan). */
+    public static function villageInUse(string $code): bool
+    {
+        return self::memberCodeInUse(column: 'village_code', code: $code);
+    }
+
+    /** Kota masih dipakai sebagai tempat lahir atau lokasi perguruan tinggi. */
+    public static function cityInUse(string $code): bool
+    {
+        return self::memberCodeInUse(column: 'place_of_birth_code', code: $code)
+            || DB::table('colleges')->where('city_code', $code)->exists();
+    }
+
+    // Kolom kode wilayah di tabel ini tidak punya foreign key, jadi harus diselaraskan manual.
+    private const array MEMBER_TABLES = ['members', 'member_activations'];
+
+    private static function memberCodeInUse(string $column, string $code): bool
+    {
+        foreach (self::MEMBER_TABLES as $table) {
+            if (DB::table($table)->where($column, $code)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function replaceMemberCode(string $column, string $oldCode, string $newCode): void
+    {
+        foreach (self::MEMBER_TABLES as $table) {
+            DB::table($table)->where($column, $oldCode)->update([$column => $newCode]);
         }
     }
 

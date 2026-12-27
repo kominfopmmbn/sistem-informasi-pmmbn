@@ -30,8 +30,6 @@
         }
     }
     $collegeOther = old('college_other', isset($member) ? $member->college_other : '');
-    $regionalLeaderId = old('regional_leader_id', isset($member) ? $member->regional_leader_id : '');
-    $regionalLeaders = \App\Models\RegionalLeader::query()->orderBy('name')->get();
     $existingSupportingCount = isset($member) ? $member->getMedia(Member::SUPPORTING_DOCUMENTS_COLLECTION)->count() : 0;
     $maxNewSupportingFiles = max(
         0,
@@ -72,7 +70,7 @@
         <input type="text" name="full_name" id="member_full_name"
             class="form-control @error('full_name') is-invalid @enderror"
             value="{{ old('full_name', isset($member) ? $member->full_name : '') }}" maxlength="255"
-            autocomplete="name" placeholder="Masukkan nama lengkap">
+            autocomplete="name" placeholder="Masukkan nama lengkap" required>
         @error('full_name')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
@@ -169,25 +167,6 @@
     @endif
 
     <div class="col-12 col-md-6">
-        <label class="form-label" for="member_regional_leader_id">Pimpinan wilayah</label>
-        <div class="select2-primary @error('regional_leader_id') is-invalid @enderror">
-            <div class="position-relative w-100">
-                <select name="regional_leader_id" id="member_regional_leader_id"
-                    class="select2 form-select @error('regional_leader_id') is-invalid @enderror"
-                    data-placeholder="Pilih pimpinan wilayah (opsional)">
-                    <option value=""></option>
-                    @foreach ($regionalLeaders as $rl)
-                        <option value="{{ $rl->id }}" @selected((string) $regionalLeaderId === (string) $rl->id)>{{ $rl->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        @error('regional_leader_id')
-            <div class="invalid-feedback d-block">{{ $message }}</div>
-        @enderror
-    </div>
-
-    <div class="col-12 col-md-6">
         <label class="form-label" for="member_village_code">Desa / Kelurahan</label>
         <div class="select2-primary @error('village_code') is-invalid @enderror">
             <div class="position-relative w-100">
@@ -267,8 +246,8 @@
                 <ul class="list-unstyled mb-0 mt-2">
                     @foreach ($supportingMedia as $m)
                         <li class="d-flex flex-wrap align-items-center gap-2 py-2">
-                            <a href="{{ $m->getUrl() }}" target="_blank" rel="noopener noreferrer"
-                                class="text-break">{{ $m->file_name }}</a>
+                            <a href="{{ route('admin.member-activations.supporting-media.show', ['member_activation' => $member, 'media' => $m]) }}" target="_blank" rel="noopener noreferrer"
+                                class="text-break">{{ \App\Support\UploadedMedia::displayName($m) }}</a>
                             @can('members.update')
                                 <button type="submit" form="member-supporting-delete-{{ $m->getKey() }}"
                                     class="btn btn-sm btn-label-danger" onclick="return confirm('Hapus dokumen ini?');">
