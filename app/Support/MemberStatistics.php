@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\College;
+use App\Models\Member;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+
+class MemberStatistics
+{
+    public const string CACHE_KEY = 'statistik.data';
+
+    public const string ZONE_WITHOUT_LEADER = 'Belum ada PW';
+
+    public static function data(): array
+    {
+        return Cache::remember(self::CACHE_KEY, now()->addDay(), fn () => self::build());
+    }
+
+    public static function build(): array
+    {
+        $colleges = College::query()
+            ->with(['province', 'regionalLeader'])
+            ->withCount('members')
+            ->get();
+
+        $wilayah = $colleges
+            ->groupBy(fn (College $c) => Str::title($c->province?->name ?? 'Lainnya'))
+            ->sortKeys()
+            ->map(fn ($group, string $nama) => self::wilayah(nama: $nama, colleges: $group))
+            ->values()
+            ->all();
+
+        $angkatan = Member::query()
+            ->whereNotNull('college_id')
+            ->pluck('created_at')
+            ->countBy(fn ($createdAt) => $createdAt->format('Y'))
+            ->sortKeys()
+            ->map(fn (int $total, $year) => [(string) $year, $total])
+            ->values()
+            ->all();
+
+        return [
+            'kabkota' => $colleges->pluck('city_code')->filter()->unique()->count(),
+            'angkatan' => $angkatan,
+            'wilayah' => $wilayah,
+        ];
+    }
+
+    private static function wilayah(string $nama, $colleges): array
+    {
+        $leaders = $colleges->pluck('regionalLeader.name')->filter()->unique()->sort()->values();
+        $zoned = $leaders->count() >= 2;
+
+        $kampus = $colleges->sortBy('name')->map(function (College $c) use ($zoned) {
+            $row = ['n' => $c->name, 'a' => $c->members_count];
+            if ($zoned) {
+                $row['zona'] = $c->regionalLeader?->name ?? self::ZONE_WITHOUT_LEADER;
+            }
+
+            return $row;
+        })->values();
+
+        $result = ['slug' => Str::slug($nama), 'nama' => $nama];
+
+        if ($zoned) {
+            $hasLeaderless = $kampus->contains('zona', self::ZONE_WITHOUT_LEADER);
+            $result['zonaList'] = $leaders->when($hasLeaderless, fn ($l) => $l->push(self::ZONE_WITHOUT_LEADER))->all();
+        }
+
+        $result['kampus'] = $kampus->all();
+
+        return $result;
+    }
+}

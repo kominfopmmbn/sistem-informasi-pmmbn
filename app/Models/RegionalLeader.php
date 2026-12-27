@@ -3,12 +3,22 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Support\MemberStatistics;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Mattiverse\Userstamps\Traits\Userstamps;
 
 #[Fillable(['code', 'name'])]
 class RegionalLeader extends Model
 {
     use SoftDeletes, Userstamps;
+
+    protected static function booted(): void
+    {
+        $forget = fn () => Cache::forget(MemberStatistics::CACHE_KEY);
+        static::saved($forget);
+        static::deleted($forget);
+        static::restored($forget);
+    }
 }

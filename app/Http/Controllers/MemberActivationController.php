@@ -8,6 +8,7 @@ use App\Models\Member;
 use App\Models\MemberActivation;
 use App\Notifications\MemberActivationAccepted;
 use App\Notifications\MemberActivationRejected;
+use App\Support\MemberStatistics;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -285,6 +286,7 @@ class MemberActivationController extends Controller
         // di dalam transaksi, tapi baris Member belum visible ke koneksi lain — read
         // konkuren di window itu bisa me-repopulate count basi. Forget final di sini menutup race.
         Cache::forget(Member::HOME_MEMBER_COUNT_CACHE_KEY);
+        Cache::forget(MemberStatistics::CACHE_KEY);
 
         return redirect()
             ->route('admin.member-activations.index')

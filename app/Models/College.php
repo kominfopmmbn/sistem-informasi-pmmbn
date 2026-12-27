@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MemberStatistics;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,8 +23,12 @@ class College extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget(self::HOME_COLLEGES_CACHE_KEY));   // created + updated
-        static::deleted(fn () => Cache::forget(self::HOME_COLLEGES_CACHE_KEY)); // hard delete
+        $forget = function () {
+            Cache::forget(self::HOME_COLLEGES_CACHE_KEY);
+            Cache::forget(MemberStatistics::CACHE_KEY);
+        };
+        static::saved($forget);   // created + updated
+        static::deleted($forget); // hard delete
     }
 
     protected function casts(): array

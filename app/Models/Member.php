@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Gender;
+use App\Support\MemberStatistics;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -115,6 +116,12 @@ class Member extends Model implements HasMedia
         static::created($forget);   // count +1
         static::deleted($forget);   // count -1 (soft delete; fire juga saat forceDelete baris aktif)
         static::restored($forget);  // count +1 lagi
+
+        // Statistik per kampus/angkatan berubah juga saat college_id diubah, jadi forget pada saved.
+        $forgetStats = fn () => Cache::forget(MemberStatistics::CACHE_KEY);
+        static::saved($forgetStats);
+        static::deleted($forgetStats);
+        static::restored($forgetStats);
     }
 
     protected function casts(): array
