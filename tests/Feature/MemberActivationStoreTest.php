@@ -10,6 +10,7 @@ use App\Models\Member;
 use App\Models\MemberActivation;
 use App\Models\MemberActivationEmailOtpVerification;
 use App\Models\Village;
+use App\Support\VerifiedActivationEmail;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravolt\Indonesia\Models\City;
@@ -40,13 +41,10 @@ class MemberActivationStoreTest extends TestCase
             ->firstOrFail();
     }
 
+    /** Seolah pengunjung di sesi ini sudah lolos OTP untuk email tersebut. */
     private function verifyEmail(string $email): void
     {
-        MemberActivationEmailOtpVerification::query()->create([
-            'email' => $email,
-            'otp' => '123456',
-            'verified_at' => now(),
-        ]);
+        $this->withSession([VerifiedActivationEmail::SESSION_KEY => $email]);
     }
 
     /** Kecamatan + desa minimal (kode pos di kolom `meta` JSON) untuk memenuhi `exists:villages,code`. */
@@ -292,5 +290,37 @@ class MemberActivationStoreTest extends TestCase
             ->where('email', 'budi@example.test')
             ->firstOrFail();
         $this->assertSame('Nama Baru', $activation->full_name);
+    }
+
+    public function test_store_rejects_email_verified_by_someone_else(): void
+    {
+        $city = $this->sampleCity();
+        MemberActivation::withoutEvents(fn () => MemberActivation::query()->create([
+            'nim' => 'NIM-KORBAN',
+            'full_name' => 'Nama Korban',
+            'email' => 'korban@example.test',
+        ]));
+        MemberActivationEmailOtpVerification::query()->create([
+            'email' => 'korban@example.test',
+            'otp' => '123456',
+            'verified_at' => now(),
+        ]);
+
+        // Penyerang hanya memverifikasi emailnya sendiri.
+        $this->verifyEmail('penyerang@example.test');
+        $this->post(route('about.member-activation.store'), $this->validPayload($city, ['email' => 'korban@example.test']))
+            ->assertSessionHasErrors(['email']);
+
+        $this->assertDatabaseHas('member_activations', ['email' => 'korban@example.test', 'full_name' => 'Nama Korban']);
+    }
+
+    public function test_verification_is_consumed_after_successful_store(): void
+    {
+        $city = $this->sampleCity();
+        $this->verifyEmail('pendaftar@example.test');
+
+        $this->post(route('about.member-activation.store'), $this->validPayload($city))
+            ->assertSessionHas('success')
+            ->assertSessionMissing(VerifiedActivationEmail::SESSION_KEY);
     }
 }

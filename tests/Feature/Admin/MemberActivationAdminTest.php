@@ -396,4 +396,21 @@ class MemberActivationAdminTest extends TestCase
             ->assertSee('Pemohon Tolak Dua', false)
             ->assertDontSee('Pemohon Pending Satu', false);
     }
+
+    public function test_destroy_only_deletes_selected_activation(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        $target = MemberActivation::query()->create(['nim' => 'A', 'full_name' => 'Dihapus', 'email' => 'a@example.test']);
+        $other = MemberActivation::query()->create(['nim' => 'B', 'full_name' => 'Tetap Ada', 'email' => 'b@example.test']);
+
+        $this->delete(route('admin.member-activations.destroy', $target))
+            ->assertRedirect(route('admin.member-activations.index'));
+
+        $this->assertSoftDeleted($target);
+        $this->assertNotSoftDeleted($other);
+    }
 }

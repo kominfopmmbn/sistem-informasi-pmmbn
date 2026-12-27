@@ -13,11 +13,11 @@ class KtaController extends Controller
     // Halaman KTA memuat data pribadi anggota: jangan sampai terindeks mesin pencari.
     private const string NO_INDEX = 'noindex, nofollow';
 
-    public function show(string $ktaNumber, Request $request)
+    public function show(string $ktaToken, Request $request)
     {
         $kta = Kta::query()
             ->with(['member.college.regionalLeader', 'member.village.district.city.province'])
-            ->where('number', $ktaNumber)
+            ->where('public_token', $ktaToken)
             ->first();
         if(!$kta) {
             abort(404, 'Kartu Tanda Anggota tidak ditemukan.');
@@ -48,7 +48,7 @@ class KtaController extends Controller
             ->backgroundColor(255, 255, 255, 0)
             ->color(0, 0, 0)
             ->margin(0)
-            ->generate(route('kta.show', ['ktaNumber' => $kta->number]));
+            ->generate(route('kta.show', ['ktaToken' => $kta->public_token]));
         $qrBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrCode);
 
         if($request->input('type') == 'view') {

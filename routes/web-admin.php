@@ -33,7 +33,7 @@ Route::group([
         ->middleware('guest');
     Route::post('/login', [AuthController::class, 'loginPost'])
         ->name('loginPost')
-        ->middleware('guest');
+        ->middleware(['guest', 'throttle:admin-login']);
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout')
         ->middleware('auth');

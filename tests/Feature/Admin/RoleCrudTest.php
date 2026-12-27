@@ -200,4 +200,34 @@ class RoleCrudTest extends TestCase
             'name' => 'Administrator',
         ]);
     }
+
+    public function test_staff_can_only_grant_permissions_they_have(): void
+    {
+        $role = Role::create(['name' => 'Pengelola Peran', 'guard_name' => 'web']);
+        $role->givePermissionTo(['roles.create', 'roles.update']);
+        $staff = User::factory()->create();
+        $staff->assignRole($role);
+        $this->actingAs($staff);
+        $id = fn (string $name): string => (string) Permission::findByName($name, 'web')->id;
+
+        $this->put(route('admin.roles.update', $role), [
+            'name' => $role->name,
+            'permission_ids' => [$id('roles.create'), $id('roles.update'), $id('users.update')],
+        ])->assertSessionHasErrors('permission_ids');
+        $this->post(route('admin.roles.store'), [
+            'name' => 'Peran Kuat',
+            'permission_ids' => [$id('users.update')],
+        ])->assertSessionHasErrors('permission_ids');
+        $this->assertFalse($role->fresh()->hasPermissionTo('users.update'));
+
+        $this->post(route('admin.roles.store'), [
+            'name' => 'Peran Setara',
+            'permission_ids' => [$id('roles.create')],
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.roles.index'));
+
+        $this->put(route('admin.roles.update', $this->administratorRole()), [
+            'name' => 'Administrator',
+            'permission_ids' => [],
+        ])->assertForbidden();
+    }
 }

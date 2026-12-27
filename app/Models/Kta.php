@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Mattiverse\Userstamps\Traits\Userstamps;
 
 #[Fillable(['member_id', 'order_number', 'number', 'is_manual'])]
@@ -26,6 +27,9 @@ class Kta extends Model
     {
         parent::boot();
         self::creating(function (self $model) {
+            // Kode acak untuk URL/QR publik; tetap sama walau nomor KTA diubah.
+            $model->public_token ??= Str::random(20);
+
             // Nomor manual (anggota khusus) tidak memakai urutan tahunan; order_number 0 tak memengaruhi max.
             if ($model->is_manual) {
                 $model->order_number = 0;

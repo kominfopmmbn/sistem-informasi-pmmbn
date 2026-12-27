@@ -94,7 +94,7 @@ class MemberActivationController extends Controller
 
     public function destroy(MemberActivation $member_activation): RedirectResponse
     {
-        $member_activation->query()->delete();
+        $member_activation->delete();
 
         return redirect()
             ->route('admin.member-activations.index')
@@ -276,7 +276,7 @@ class MemberActivationController extends Controller
             new MemberActivationAccepted([
                 'email' => $member_activation->email,
                 'full_name' => $member_activation->full_name,
-                'kta_number' => $kta->number,
+                'kta_token' => $kta->public_token,
             ])
         );
 

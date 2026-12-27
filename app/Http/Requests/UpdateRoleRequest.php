@@ -2,15 +2,18 @@
 
 namespace App\Http\Requests;
 
+use App\Support\PrivilegeGuard;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
 class UpdateRoleRequest extends FormRequest
 {
+    /** Peran Administrator hanya boleh diubah oleh Administrator. */
     public function authorize(): bool
     {
-        return true;
+        return $this->route('role')->name !== 'Administrator' || $this->user()->hasRole('Administrator');
     }
 
     protected function prepareForValidation(): void
@@ -36,7 +39,15 @@ class UpdateRoleRequest extends FormRequest
 
         return [
             'name' => $nameRule,
-            'permission_ids' => ['nullable', 'array'],
+            'permission_ids' => [
+                'nullable',
+                'array',
+                function (string $attribute, mixed $value, Closure $fail) use ($role): void {
+                    if (! PrivilegeGuard::canGrantPermissions($this->user(), (array) $value, $role->permissions->pluck('id')->all())) {
+                        $fail('Anda tidak dapat memberikan izin yang tidak Anda miliki.');
+                    }
+                },
+            ],
             'permission_ids.*' => [
                 'integer',
                 Rule::exists('permissions', 'id')->where('guard_name', 'web'),

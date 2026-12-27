@@ -201,4 +201,89 @@ class UserCrudTest extends TestCase
 
         $this->assertDatabaseHas('users', ['id' => $actor->id]);
     }
+
+    /** Pengguna non-Administrator dengan izin tertentu lewat peran "Staf". */
+    private function actingAsStaff(string ...$permissions): User
+    {
+        $role = Role::create(['name' => 'Staf', 'guard_name' => 'web']);
+        $role->givePermissionTo($permissions);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+        $this->actingAs($user);
+
+        return $user;
+    }
+
+    public function test_staff_cannot_create_administrator(): void
+    {
+        $this->actingAsStaff('users.create');
+
+        $this->post(route('admin.users.store'), [
+            'name' => 'Admin Gelap',
+            'email' => 'gelap@example.com',
+            'password' => 'password-baru-8',
+            'password_confirmation' => 'password-baru-8',
+            'role_id' => (string) $this->administratorRole()->id,
+        ])->assertSessionHasErrors('role_id');
+
+        $this->assertDatabaseMissing('users', ['email' => 'gelap@example.com']);
+    }
+
+    public function test_staff_cannot_promote_self(): void
+    {
+        $staff = $this->actingAsStaff('users.update');
+        $stronger = Role::create(['name' => 'Lebih Kuat', 'guard_name' => 'web']);
+        $stronger->givePermissionTo('roles.update');
+
+        foreach ([$this->administratorRole(), $stronger] as $role) {
+            $this->put(route('admin.users.update', $staff), [
+                'name' => $staff->name,
+                'email' => $staff->email,
+                'role_id' => (string) $role->id,
+            ])->assertSessionHasErrors('role_id');
+        }
+
+        $this->assertSame(['Staf'], $staff->fresh()->getRoleNames()->all());
+    }
+
+    public function test_staff_cannot_touch_administrator_account(): void
+    {
+        $this->actingAsStaff('users.view', 'users.update', 'users.delete');
+        $admin = User::factory()->create(['password' => Hash::make('rahasia-admin')]);
+        $admin->assignRole('Administrator');
+
+        $this->get(route('admin.users.edit', $admin))->assertForbidden();
+        $this->put(route('admin.users.update', $admin), [
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'password' => 'password-baru-8',
+            'password_confirmation' => 'password-baru-8',
+        ])->assertForbidden();
+        $this->delete(route('admin.users.destroy', $admin))->assertForbidden();
+
+        $this->assertTrue(Hash::check('rahasia-admin', $admin->fresh()->password));
+        $this->assertTrue($admin->fresh()->hasRole('Administrator'));
+        $this->get(route('admin.users.index'))->assertOk()
+            ->assertDontSee(route('admin.users.edit', $admin));
+    }
+
+    public function test_staff_can_update_regular_user_and_keep_their_role(): void
+    {
+        $this->actingAsStaff('users.update');
+        $editor = Role::create(['name' => 'Editor', 'guard_name' => 'web']);
+        $editor->givePermissionTo('articles.update');
+        $target = User::factory()->create();
+        $target->assignRole($editor);
+
+        $this->get(route('admin.users.edit', $target))->assertOk()
+            ->assertSee('Editor')->assertDontSee('Administrator</option>', false);
+        $this->put(route('admin.users.update', $target), [
+            'name' => 'Nama Editor',
+            'email' => $target->email,
+            'role_id' => (string) $editor->id,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.users.index'));
+
+        $this->assertSame('Nama Editor', $target->fresh()->name);
+        $this->assertTrue($target->fresh()->hasRole('Editor'));
+    }
 }

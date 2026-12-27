@@ -89,10 +89,10 @@
                 <div class="bg-body h-100 p-6 d-flex flex-column justify-content-center">
                     @if ($kta)
                         <div class="member-kta-preview" data-kta-preview>
-                            <iframe src="{{ route('kta.show', ['ktaNumber' => $kta->number, 'type' => 'view']) }}"
+                            <iframe src="{{ route('kta.show', ['ktaToken' => $kta->public_token, 'type' => 'view']) }}"
                                 title="Pratinjau KTA {{ $kta->number }}" tabindex="-1" loading="lazy"
                                 aria-hidden="true"></iframe>
-                            <a href="{{ route('kta.show', ['ktaNumber' => $kta->number]) }}" target="_blank"
+                            <a href="{{ route('kta.show', ['ktaToken' => $kta->public_token]) }}" target="_blank"
                                 class="member-kta-preview-link" aria-label="Buka KTA {{ $kta->number }} (PDF)"></a>
                         </div>
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-5">
@@ -103,7 +103,7 @@
                                     {{ $kta->is_manual ? 'Nomor manual (anggota khusus)' : 'Nomor otomatis' }}
                                 </div>
                             </div>
-                            <a href="{{ route('kta.show', ['ktaNumber' => $kta->number]) }}" target="_blank"
+                            <a href="{{ route('kta.show', ['ktaToken' => $kta->public_token]) }}" target="_blank"
                                 class="btn btn-primary">
                                 <i class="icon-base bx bx-printer me-1"></i> Buka PDF
                             </a>

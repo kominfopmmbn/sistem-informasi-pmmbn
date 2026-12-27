@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\Gender;
 use App\Models\Member;
 use App\Models\MemberActivation;
-use App\Models\MemberActivationEmailOtpVerification;
+use App\Support\VerifiedActivationEmail;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -24,6 +24,8 @@ class StoreMemberActivationRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->merge(['email' => VerifiedActivationEmail::normalize($this->input('email'))]);
+
         $this->choseOther = $this->input('college_id') === 'other';
 
         if ($this->choseOther) {
@@ -54,16 +56,11 @@ class StoreMemberActivationRequest extends FormRequest
             'full_name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
-                'email:rfc',
-                'max:255',
+                ...VerifiedActivationEmail::formatRules(),
                 Rule::unique('member_activations', 'email')->ignore($existingActivationId),
                 Rule::unique('members', 'email'),
                 function ($attribute, $value, $fail) {
-                    $memberActivationEmailOtpVerification = MemberActivationEmailOtpVerification::query()
-                        ->where('email', $value)
-                        ->whereNotNull('verified_at')
-                        ->first();
-                    if (! $memberActivationEmailOtpVerification) {
+                    if (! VerifiedActivationEmail::matches($this->session(), $value)) {
                         $fail('Email belum diverifikasi. Silakan lakukan verifikasi email terlebih dahulu.');
                     }
                 },

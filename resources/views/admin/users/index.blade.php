@@ -58,6 +58,7 @@
                             </td>
                             <td>{{ $user->created_at->translatedFormat('d M Y, H:i') }}</td>
                             <td class="text-end">
+                                @can('manage', $user)
                                 @can('users.update')
                                     <a href="{{ route('admin.users.edit', $user) }}"
                                         class="btn btn-sm btn-icon btn-text-secondary" title="Edit">
@@ -73,6 +74,7 @@
                                             <i class="icon-base bx bx-trash"></i>
                                         </button>
                                     </form>
+                                @endcan
                                 @endcan
                             </td>
                         </tr>

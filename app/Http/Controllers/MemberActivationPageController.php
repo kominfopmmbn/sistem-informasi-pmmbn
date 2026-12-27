@@ -10,6 +10,7 @@ use App\Models\MemberActivation;
 use App\Models\Village;
 use App\Models\MemberActivationEmailOtpVerification;
 use App\Notifications\MemberActivationEmailVerification;
+use App\Support\VerifiedActivationEmail;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -93,7 +94,14 @@ class MemberActivationPageController extends Controller
             $errorBag->has('supporting_documents')
             || collect($errorBag->keys())->contains(fn ($key) => str_starts_with((string) $key, 'supporting_documents.'));
 
+        // Setelah gagal validasi, email yang sudah lolos OTP di sesi ini tidak perlu diverifikasi ulang.
+        $emailAlreadyVerified = VerifiedActivationEmail::matches(
+            $request->session(),
+            old('email', $memberActivation?->email),
+        );
+
         return view('front.about.member-activation', compact(
+            'emailAlreadyVerified',
             'provinces',
             'placeCode',
             'placeName',
@@ -130,6 +138,9 @@ class MemberActivationPageController extends Controller
 
         DB::commit();
 
+        // Satu verifikasi untuk satu pengiriman; perubahan berikutnya perlu OTP baru.
+        VerifiedActivationEmail::forget($request->session());
+
         return redirect()
             ->route('about.member-activation.index')
             ->with('success', 'Pendaftaran berhasil. Silakan tunggu konfirmasi dari pihak kami.');
@@ -137,22 +148,17 @@ class MemberActivationPageController extends Controller
 
     public function sendVerificationEmail(Request $request): JsonResponse
     {
+        $request->merge(['email' => VerifiedActivationEmail::normalize($request->input('email'))]);
         $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', ...VerifiedActivationEmail::formatRules()],
         ]);
 
-        $otp = rand(100000, 999999);
+        [$verification, $otp] = MemberActivationEmailOtpVerification::issue($request->input('email'));
 
-        // Search by email only, update or create with new OTP
-        $member_activation_email_otp_verification = MemberActivationEmailOtpVerification::updateOrCreate(
-            ['email' => $request->email],        // search criteria
-            ['otp' => $otp]                      // values to set
-        );
-
-        Notification::send(
-            $member_activation_email_otp_verification,
-            new MemberActivationEmailVerification($member_activation_email_otp_verification->toArray())
-        );
+        Notification::send($verification, new MemberActivationEmailVerification([
+            'email' => $verification->email,
+            'otp' => $otp,
+        ]));
 
         return response()->json([
             'success' => true,
@@ -162,24 +168,20 @@ class MemberActivationPageController extends Controller
 
     public function verifyEmail(Request $request): JsonResponse
     {
+        $request->merge(['email' => VerifiedActivationEmail::normalize($request->input('email'))]);
         $request->validate([
-            'email' => ['required', 'email'],
-            'otp' => ['required', 'string'],
+            'email' => ['required', ...VerifiedActivationEmail::formatRules()],
+            'otp' => ['required', 'string', 'max:20'],
         ]);
 
-        $member_activation_email_otp_verification = MemberActivationEmailOtpVerification::query()
-            ->where('email', $request->email)
-            ->where('otp', $request->otp)
-            ->first();
-        if (! $member_activation_email_otp_verification) {
+        if (! MemberActivationEmailOtpVerification::attempt($request->input('email'), $request->input('otp'))) {
             return response()->json([
                 'success' => false,
-                'message' => 'OTP tidak valid.',
+                'message' => 'OTP tidak valid atau sudah kedaluwarsa. Bila sudah beberapa kali gagal, kirim ulang OTP.',
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        $member_activation_email_otp_verification->verified_at = now();
-        $member_activation_email_otp_verification->save();
+        VerifiedActivationEmail::remember($request->session(), $request->input('email'));
 
         return response()->json([
             'success' => true,

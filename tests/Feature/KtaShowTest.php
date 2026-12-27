@@ -29,7 +29,7 @@ class KtaShowTest extends TestCase
         ]);
         $kta = $member->kta()->create(['member_id' => $member->id]);
 
-        $response = $this->get(route('kta.show', ['ktaNumber' => $kta->number]).'?type=view');
+        $response = $this->get(route('kta.show', ['ktaToken' => $kta->public_token]).'?type=view');
 
         $response->assertOk();
         $response->assertSee('Derida Achmad Bil Haq');
@@ -43,7 +43,7 @@ class KtaShowTest extends TestCase
         $member = Member::query()->create(['full_name' => 'Tanpa Wilayah']);
         $kta = $member->kta()->create(['member_id' => $member->id]);
 
-        $response = $this->get(route('kta.show', ['ktaNumber' => $kta->number]).'?type=view');
+        $response = $this->get(route('kta.show', ['ktaToken' => $kta->public_token]).'?type=view');
 
         $response->assertOk();
         $response->assertSee('Tanpa Wilayah');
@@ -55,14 +55,34 @@ class KtaShowTest extends TestCase
         $member = Member::query()->create(['full_name' => 'Tampilan Web']);
         $kta = $member->kta()->create(['member_id' => $member->id]);
 
-        $this->get(route('kta.show', ['ktaNumber' => $kta->number]).'?type=view')
+        $this->get(route('kta.show', ['ktaToken' => $kta->public_token]).'?type=view')
             ->assertOk()
             ->assertViewHas('isWebView', true)
             ->assertSee('.member-name, .member-region { line-height: 1.1; }', false);
     }
 
-    public function test_unknown_number_returns_404(): void
+    public function test_unknown_token_returns_404(): void
     {
-        $this->get(route('kta.show', ['ktaNumber' => '9999999999']))->assertNotFound();
+        $this->get(route('kta.show', ['ktaToken' => 'tidak-ada']))->assertNotFound();
+    }
+
+    public function test_sequential_number_does_not_open_card(): void
+    {
+        $member = Member::query()->create(['full_name' => 'Tidak Bisa Ditebak']);
+        $kta = $member->kta()->create(['member_id' => $member->id]);
+
+        $this->get('/kta/'.$kta->number.'?type=view')->assertNotFound();
+    }
+
+    public function test_token_is_random_and_survives_number_change(): void
+    {
+        $member = Member::query()->create(['full_name' => 'Token Tetap']);
+        $kta = $member->kta()->create(['member_id' => $member->id]);
+        $token = $kta->public_token;
+
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{20}$/', $token);
+
+        $member->kta()->updateOrCreate([], ['number' => 'KHUSUS-9', 'is_manual' => true]);
+        $this->assertSame($token, $kta->fresh()->public_token);
     }
 }

@@ -404,7 +404,8 @@
     <script src="{{ asset('assets/vendor/libs/dropzone/dropzone.js') }}"></script>
     <script src="{{ asset('assets/js/admin-member-form.js') }}?v={{ filemtime(public_path('assets/js/admin-member-form.js')) }}"></script>
     <script>
-        let isVerfiedEmail = false;
+        // Email yang sudah lolos OTP di sesi ini (mis. setelah gagal validasi) tidak perlu OTP lagi.
+        let isVerfiedEmail = @json($emailAlreadyVerified);
 
         // Ambil teks label sebuah field (tanpa tanda bintang) untuk menyusun pesan validasi.
         const requiredFieldLabel = (id) => {
@@ -491,6 +492,11 @@
                     }
                 });
 
+            // Verifikasi hanya berlaku untuk email yang diverifikasi.
+            $('#member_email').on('input', function() {
+                isVerfiedEmail = false;
+            });
+
             // Navigasi antar langkah.
             $('#btn-step-next').on('click', function() {
                 if (validateRequiredFields($('#member-form .member-step[data-step="1"]'))) {
@@ -512,14 +518,14 @@
 
             $('#member-form').submit(function(event) {
                 event.preventDefault();
-                // Jika sudah verified, langsung submit form ke server
-                if (isVerfiedEmail) {
-                    this.submit(); // ✅ Native DOM submit, bypass jQuery event
+                // Validasi field wajib (border merah + pesan di bawah input)
+                if (!validateRequiredFields()) {
                     return;
                 }
 
-                // Validasi field wajib (border merah + pesan di bawah input)
-                if (!validateRequiredFields()) {
+                // Jika sudah verified, langsung submit form ke server
+                if (isVerfiedEmail) {
+                    this.submit(); // ✅ Native DOM submit, bypass jQuery event
                     return;
                 }
 
