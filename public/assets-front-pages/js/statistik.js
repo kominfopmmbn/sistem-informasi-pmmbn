@@ -34,51 +34,37 @@
       k += s.k;
       a += s.a;
     });
-    return { wil: Number(DATA.jumlahWilayah) || 0, prov: W.length, kab: Number(DATA.kabkota) || 0, k: k, a: a };
+    return { prov: W.length, kab: Number(DATA.kabkota) || 0, k: k, a: a };
   }
 
   var T = totals();
-  $('k-wilayah').textContent = fmt(T.wil);
   $('k-prov').textContent = fmt(T.prov);
   $('k-kab').textContent = fmt(T.kab);
   $('k-kampus').textContent = fmt(T.k);
   $('k-anggota').textContent = fmt(T.a);
 
-  var TABS = ['wilayah', 'kampus', 'anggota'];
+  var TABS = ['provinsi', 'kampus', 'anggota'];
   var tab = new URLSearchParams(window.location.search).get('tab');
-  if (TABS.indexOf(tab) < 0) tab = 'wilayah';
+  // Termasuk tautan lama `?tab=wilayah`.
+  if (TABS.indexOf(tab) < 0) tab = 'provinsi';
 
   var S = {
-    wilayah: { q: '', key: '', dir: 1 },
+    provinsi: { q: '', key: '', dir: 1 },
     kampus: { q: '', w: '', key: '', dir: 1 }
   };
   var current = [];
 
-  function wilayahRows() {
-    var r = [];
-    W.forEach(function (w) {
-      var ksAll = Array.isArray(w.kampus) ? w.kampus : [];
-      if (Array.isArray(w.zonaList) && w.zonaList.length) {
-        w.zonaList.forEach(function (z, i) {
-          var ks = ksAll.filter(function (k) { return k.zona === z; });
-          r.push({
-            nama: w.nama + ' · ' + z,
-            k: ks.length,
-            a: sumA(ks),
-            href: CONFIG.detailUrl + '?w=' + encodeURIComponent(w.slug) + '#zona-' + (i + 1)
-          });
-        });
-      } else {
-        var s = wStats(w);
-        r.push({
-          nama: w.nama,
-          k: s.k,
-          a: s.a,
-          href: CONFIG.detailUrl + '?w=' + encodeURIComponent(w.slug)
-        });
-      }
+  function provinsiRows() {
+    return W.map(function (w) {
+      var s = wStats(w);
+      return {
+        nama: w.nama,
+        wil: Number(w.jumlahWilayah) || 0,
+        k: s.k,
+        a: s.a,
+        href: CONFIG.detailUrl + '?w=' + encodeURIComponent(w.slug)
+      };
     });
-    return r;
   }
 
   function kampusRows() {
@@ -136,21 +122,21 @@
       return;
     }
 
-    var isW = tab === 'wilayah', st = S[tab];
-    var html = '<div class="box"><div class="toolbar"><h2>' + (isW ? 'Daftar Wilayah' : 'Daftar Kampus') + '</h2><div class="filters">';
-    if (!isW) {
+    var isP = tab === 'provinsi', st = S[tab];
+    var html = '<div class="box"><div class="toolbar"><h2>' + (isP ? 'Daftar Provinsi' : 'Daftar Kampus') + '</h2><div class="filters">';
+    if (!isP) {
       html += '<label for="fw">Provinsi</label><select id="fw"><option value="">Semua provinsi</option>' +
         W.map(function (w) {
           return '<option value="' + esc(w.slug) + '">' + esc(w.nama) + '</option>';
         }).join('') + '</select>';
     }
-    html += '<label for="q">Cari</label><input id="q" type="search" placeholder="' + (isW ? 'Nama wilayah…' : 'Nama kampus…') + '"></div></div>';
+    html += '<label for="q">Cari</label><input id="q" type="search" placeholder="' + (isP ? 'Nama provinsi…' : 'Nama kampus…') + '"></div></div>';
     html += '<div class="tbl-wrap"><table class="tbl"><thead><tr id="thead"></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></div></div>';
     p.innerHTML = html;
 
     $('q').value = st.q;
     $('q').addEventListener('input', function (e) { st.q = e.target.value; updateRows(); });
-    if (!isW) {
+    if (!isP) {
       $('fw').value = st.w;
       $('fw').addEventListener('change', function (e) { st.w = e.target.value; updateRows(); });
     }
@@ -165,15 +151,15 @@
   }
 
   function updateRows() {
-    var isW = tab === 'wilayah', st = S[tab];
-    var rows = isW ? wilayahRows() : kampusRows();
+    var isP = tab === 'provinsi', st = S[tab];
+    var rows = isP ? provinsiRows() : kampusRows();
     var q = st.q.trim().toLowerCase();
     if (q) {
       rows = rows.filter(function (r) {
-        return (isW ? r.nama : r.n + ' ' + r.w).toLowerCase().indexOf(q) >= 0;
+        return (isP ? r.nama : r.n + ' ' + r.w).toLowerCase().indexOf(q) >= 0;
       });
     }
-    if (!isW && st.w) {
+    if (!isP && st.w) {
       rows = rows.filter(function (r) { return r.slug === st.w; });
     }
     if (st.key) {
@@ -181,11 +167,11 @@
     }
     current = rows;
 
-    $('thead').innerHTML = isW
-      ? '<th scope="col" class="no">No</th>' + th('Wilayah', 'nama', st) + th('Kampus', 'k', st) + th('Anggota aktif', 'a', st) + '<th scope="col"><span class="no-print">Rincian</span></th>'
-      : '<th scope="col" class="no">No</th>' + th('Kampus', 'n', st) + th('Wilayah', 'w', st) + th('Anggota aktif', 'a', st);
+    $('thead').innerHTML = isP
+      ? '<th scope="col" class="no">No</th>' + th('Provinsi', 'nama', st) + th('Wilayah', 'wil', st) + th('Kampus', 'k', st) + th('Anggota aktif', 'a', st) + '<th scope="col"><span class="no-print">Rincian</span></th>'
+      : '<th scope="col" class="no">No</th>' + th('Kampus', 'n', st) + th('Provinsi · PW', 'w', st) + th('Anggota aktif', 'a', st);
 
-    var cols = isW ? 5 : 4;
+    var cols = isP ? 6 : 4;
     if (!rows.length) {
       $('tb').innerHTML = '<tr><td colspan="' + cols + '" class="empty">Tidak ada data yang cocok.</td></tr>';
       $('tf').innerHTML = '';
@@ -193,15 +179,16 @@
     }
 
     $('tb').innerHTML = rows.map(function (r, i) {
-      return isW
-        ? '<tr><td class="no">' + (i + 1) + '</td><td class="bold">' + esc(r.nama) + '</td><td class="num">' + fmt(r.k) + '</td><td class="num">' + fmt(r.a) + '</td><td class="no-print"><a href="' + esc(r.href) + '">Lihat detail →</a></td></tr>'
+      return isP
+        ? '<tr><td class="no">' + (i + 1) + '</td><td class="bold">' + esc(r.nama) + '</td><td class="num">' + fmt(r.wil) + '</td><td class="num">' + fmt(r.k) + '</td><td class="num">' + fmt(r.a) + '</td><td class="no-print"><a href="' + esc(r.href) + '">Lihat detail →</a></td></tr>'
         : '<tr><td class="no">' + (i + 1) + '</td><td class="bold">' + esc(r.n) + '</td><td>' + esc(r.w) + '</td><td class="num">' + fmt(r.a) + '</td></tr>';
     }).join('');
 
     var totA = rows.reduce(function (s, r) { return s + r.a; }, 0);
     var totK = rows.reduce(function (s, r) { return s + (r.k || 0); }, 0);
-    $('tf').innerHTML = isW
-      ? '<tr><td></td><td>Total (' + rows.length + ' baris)</td><td class="num">' + fmt(totK) + '</td><td class="num">' + fmt(totA) + '</td><td class="no-print"></td></tr>'
+    // Total wilayah dikosongkan: satu PW bisa mencakup beberapa provinsi, jadi tidak boleh dijumlahkan.
+    $('tf').innerHTML = isP
+      ? '<tr><td></td><td>Total (' + rows.length + ' provinsi)</td><td></td><td class="num">' + fmt(totK) + '</td><td class="num">' + fmt(totA) + '</td><td class="no-print"></td></tr>'
       : '<tr><td></td><td>Total (' + rows.length + ' kampus)</td><td></td><td class="num">' + fmt(totA) + '</td></tr>';
   }
 

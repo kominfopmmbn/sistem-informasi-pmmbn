@@ -20,7 +20,7 @@
 
             {{-- Card 1: Provinsi --}}
             <div class="col-12 col-md-4">
-                <a href="{{ url('/statistik?tab=wilayah') }}" class="sebaran-card h-100">
+                <a href="{{ url('/statistik?tab=provinsi') }}" class="sebaran-card h-100">
                     <div class="sebaran-card-icon">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/>

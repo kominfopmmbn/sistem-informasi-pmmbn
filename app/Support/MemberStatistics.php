@@ -45,13 +45,12 @@ class MemberStatistics
 
         return [
             'kabkota' => $colleges->pluck('city_code')->filter()->unique()->count(),
-            // Wilayah = daerah kepengurusan satu PW, jadi yang belum punya PW tidak dihitung.
-            'jumlahWilayah' => self::countLeaders($colleges),
             'angkatan' => $angkatan,
             'wilayah' => $wilayah,
         ];
     }
 
+    /** Wilayah = daerah kepengurusan satu PW, jadi yang belum punya PW tidak dihitung. */
     private static function countLeaders(Collection $colleges): int
     {
         return $colleges->pluck('regionalLeader.id')->filter()->unique()->count();

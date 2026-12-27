@@ -206,10 +206,10 @@ class RegionalLeaderCollegeTest extends TestCase
     {
         $college = $this->college('Kampus A');
         $this->actingWith();
-        $this->assertSame(0, MemberStatistics::data()['jumlahWilayah']);
+        $this->assertSame(0, MemberStatistics::data()['wilayah'][0]['jumlahWilayah']);
 
         $this->save(attach: [$college->id => 0]);
 
-        $this->assertSame(1, MemberStatistics::data()['jumlahWilayah']);
+        $this->assertSame(1, MemberStatistics::data()['wilayah'][0]['jumlahWilayah']);
     }
 }

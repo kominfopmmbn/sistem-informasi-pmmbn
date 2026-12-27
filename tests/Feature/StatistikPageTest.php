@@ -60,7 +60,7 @@ class StatistikPageTest extends TestCase
         Member::query()->create(['full_name' => 'Dihapus', 'college_id' => $college->id])->delete();
 
         $response = $this->get(route('statistik.index'));
-        $response->assertOk();
+        $response->assertOk()->assertSee('data-tab="provinsi"', false);
         $d = $response->viewData('statsData');
 
         $this->assertSame(['n' => 'Universitas A', 'a' => 2], $d['wilayah'][0]['kampus'][0]);
@@ -122,8 +122,6 @@ class StatistikPageTest extends TestCase
 
         $data = MemberStatistics::build();
 
-        // PW Alpha memegang dua provinsi, tetapi tetap satu wilayah.
-        $this->assertSame(2, $data['jumlahWilayah']);
         $this->assertSame(2, $this->wilayah(data: $data, province: $first)['jumlahWilayah']);
         $this->assertSame(1, $this->wilayah(data: $data, province: $second)['jumlahWilayah']);
         $this->assertSame(0, $this->wilayah(data: $data, province: $third)['jumlahWilayah']);
