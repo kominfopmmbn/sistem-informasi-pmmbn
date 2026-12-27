@@ -19,7 +19,8 @@ class KtaController extends Controller
             ->with(['member.college.regionalLeader', 'member.village.district.city.province'])
             ->where('public_token', $ktaToken)
             ->first();
-        if(!$kta) {
+        // Anggota yang dihapus (soft delete) membuat kartunya tidak berlaku.
+        if (! $kta?->member) {
             abort(404, 'Kartu Tanda Anggota tidak ditemukan.');
         }
 
@@ -61,6 +62,8 @@ class KtaController extends Controller
             ->view('pdf.kta', compact('kta', 'regionName', 'bgKtaBase64', 'logoBase64', 'qrBase64', 'poppinsRegularBase64', 'poppinsSemiBoldBase64', 'poppinsBoldBase64'))
             ->margins(0, 0, 0, 0, 'mm')
             ->paperSize(85.6 * 2, 53.98 * 2, 'mm')
+            // Kunci cache mengikuti isi kartu, jadi perubahan data langsung menghasilkan PDF baru.
+            ->cache()
             ->name('kta-'.$kta->number.'.pdf')
             ->toResponse($request)
             ->header('X-Robots-Tag', self::NO_INDEX);

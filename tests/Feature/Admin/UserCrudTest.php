@@ -324,4 +324,48 @@ class UserCrudTest extends TestCase
         auth()->forgetGuards();
         $this->get(route('admin.users.index'))->assertOk();
     }
+
+    public function test_dashboard_rejects_session_from_before_password_change(): void
+    {
+        $user = User::factory()->create(['password' => 'password-lama']);
+        $this->post(route('admin.auth.login'), ['email' => $user->email, 'password' => 'password-lama']);
+        $this->get(route('admin.dashboard.index'))->assertOk();
+
+        $user->fresh()->update(['password' => 'password-baru-123']);
+        auth()->forgetGuards();
+
+        $this->get(route('admin.dashboard.index'))->assertRedirect(route('admin.auth.login'));
+    }
+
+    public function test_every_admin_page_behind_login_checks_session_password(): void
+    {
+        foreach (app('router')->getRoutes() as $route) {
+            $middleware = $route->gatherMiddleware();
+            if (in_array('auth', $middleware, true) && $route->getName() !== 'admin.auth.logout') {
+                $this->assertContains('auth.session', $middleware, (string) $route->getName());
+            }
+        }
+    }
+
+    public function test_staff_cannot_change_credentials_of_user_with_more_permissions(): void
+    {
+        $staff = $this->actingAsStaff('users.update');
+        $target = User::factory()->create(['password' => 'password-lama']);
+        $target->givePermissionTo('members.delete');
+        $data = ['name' => 'Nama Baru', 'email' => $target->email];
+        $password = ['password' => 'password-baru-8', 'password_confirmation' => 'password-baru-8'];
+
+        $this->get(route('admin.users.edit', $target))->assertOk()->assertDontSee('name="password"', false);
+        $this->put(route('admin.users.update', $target), $data + $password)->assertSessionHasErrors('password');
+        $this->put(route('admin.users.update', $target), ['email' => 'rebut@example.com'] + $data)->assertSessionHasErrors('email');
+        $this->assertTrue(Hash::check('password-lama', $target->fresh()->password));
+
+        $this->put(route('admin.users.update', $target), $data)->assertSessionHasNoErrors();
+        $this->assertSame('Nama Baru', $target->fresh()->name);
+
+        // Hak setara: boleh.
+        $staff->givePermissionTo('members.delete');
+        $this->put(route('admin.users.update', $target), $data + $password)->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('password-baru-8', $target->fresh()->password));
+    }
 }

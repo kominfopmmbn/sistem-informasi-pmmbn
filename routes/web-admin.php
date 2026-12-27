@@ -18,8 +18,9 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VillageController;
 use Illuminate\Support\Facades\Route;
 
+// auth.session: sesi & remember-me lama gugur setelah password diganti. Wajib di semua halaman admin.
 Route::group([
-    'middleware' => 'auth',
+    'middleware' => ['auth', 'auth.session'],
     'as' => 'dashboard.',
 ], function (): void {
     Route::get('/', [DashboardController::class, 'index'])->name('index');
@@ -39,7 +40,6 @@ Route::group([
         ->middleware('auth');
 });
 
-// auth.session: sesi & remember-me lama gugur setelah password diganti.
 Route::middleware(['auth', 'auth.session'])->group(function (): void {
     Route::resource('users', UserController::class)
         ->except(['show'])

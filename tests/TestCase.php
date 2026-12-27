@@ -14,5 +14,6 @@ abstract class TestCase extends BaseTestCase
         // Id media di DB test mulai dari 1, jadi tanpa ini test bisa menimpa berkas asli di storage lokal.
         Storage::fake('public');
         Storage::fake('local');
+        config(['laravel-pdf.cache.store' => 'array']);
     }
 }

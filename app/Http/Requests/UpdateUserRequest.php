@@ -29,10 +29,17 @@ class UpdateUserRequest extends FormRequest
         /** @var User $user */
         $user = $this->route('user');
 
+        $credentials = function (string $attribute, mixed $value, Closure $fail) use ($user): void {
+            $changed = $attribute === 'password' ? filled($value) : $value !== $user->email;
+            if ($changed && ! $this->user()->can('changeCredentials', $user)) {
+                $fail('Anda tidak dapat mengganti email atau password pengguna yang haknya lebih tinggi dari hak Anda.');
+            }
+        };
+
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey()), $credentials],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed', $credentials],
             'role_id' => [
                 'nullable',
                 'integer',

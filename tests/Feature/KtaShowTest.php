@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\College;
 use App\Models\Member;
 use App\Models\RegionalLeader;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class KtaShowTest extends TestCase
@@ -97,5 +99,34 @@ class KtaShowTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
 
         $this->assertStringStartsWith('%PDF-', $response->getContent());
+    }
+
+    public function test_card_of_deleted_member_returns_404(): void
+    {
+        $member = Member::query()->create(['full_name' => 'Dihapus']);
+        $kta = $member->kta()->create();
+        $member->delete();
+
+        $this->get(route('kta.show', $kta->public_token))->assertNotFound();
+        $this->get(route('kta.show', $kta->public_token).'?type=view')->assertNotFound();
+    }
+
+    public function test_pdf_is_rendered_once_until_member_data_changes(): void
+    {
+        config(['laravel-pdf.driver' => 'dompdf']);
+        $member = Member::query()->create(['full_name' => 'Nama Lama']);
+        $url = route('kta.show', $member->kta()->create()->public_token);
+        $written = 0;
+        Event::listen(KeyWritten::class, function (KeyWritten $event) use (&$written): void {
+            $written += str_starts_with($event->key, 'laravel-pdf') ? 1 : 0;
+        });
+
+        $first = $this->get($url)->assertOk()->getContent();
+        $this->assertSame($first, $this->get($url)->assertOk()->getContent());
+        $this->assertSame(1, $written);
+
+        $member->update(['full_name' => 'Nama Baru']);
+        $this->get($url)->assertOk();
+        $this->assertSame(2, $written);
     }
 }
