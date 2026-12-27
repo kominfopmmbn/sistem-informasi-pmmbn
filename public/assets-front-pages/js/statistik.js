@@ -28,14 +28,13 @@
   }
 
   function totals() {
-    var wil = 0, k = 0, a = 0;
+    var k = 0, a = 0;
     W.forEach(function (w) {
       var s = wStats(w);
-      wil += (Array.isArray(w.zonaList) && w.zonaList.length) ? w.zonaList.length : 1;
       k += s.k;
       a += s.a;
     });
-    return { wil: wil, prov: W.length, kab: Number(DATA.kabkota) || 0, k: k, a: a };
+    return { wil: Number(DATA.jumlahWilayah) || 0, prov: W.length, kab: Number(DATA.kabkota) || 0, k: k, a: a };
   }
 
   var T = totals();
@@ -140,7 +139,7 @@
     var isW = tab === 'wilayah', st = S[tab];
     var html = '<div class="box"><div class="toolbar"><h2>' + (isW ? 'Daftar Wilayah' : 'Daftar Kampus') + '</h2><div class="filters">';
     if (!isW) {
-      html += '<label for="fw">Wilayah</label><select id="fw"><option value="">Semua wilayah</option>' +
+      html += '<label for="fw">Provinsi</label><select id="fw"><option value="">Semua provinsi</option>' +
         W.map(function (w) {
           return '<option value="' + esc(w.slug) + '">' + esc(w.nama) + '</option>';
         }).join('') + '</select>';
@@ -212,7 +211,7 @@
 
     var barsHtml;
     if (!list.length) {
-      barsHtml = '<p class="empty-state">Belum ada data anggota per wilayah.</p>';
+      barsHtml = '<p class="empty-state">Belum ada data anggota per provinsi.</p>';
     } else {
       var max = Math.max(list[0].a, 1);
       barsHtml = '<div class="bars">' + list.map(function (b) {
@@ -227,7 +226,7 @@
     var ang = Array.isArray(DATA.angkatan) ? DATA.angkatan : [];
     var angHtml;
     if (!ang.length) {
-      angHtml = '<p class="empty-state">Belum ada data anggota per tahun masuk.</p>';
+      angHtml = '<p class="empty-state">Belum ada data anggota per tahun terdaftar.</p>';
     } else {
       var mx = Math.max.apply(null, ang.map(function (x) { return Number(x[1]) || 0; }).concat([1]));
       var cols = ang.map(function (x) {
@@ -240,8 +239,8 @@
     }
 
     return '<div class="two">' +
-      '<div class="box"><h2>Anggota aktif per wilayah</h2>' + barsHtml + '</div>' +
-      '<div class="box"><h2>Anggota aktif per tahun masuk</h2>' + angHtml +
+      '<div class="box"><h2>Anggota aktif per provinsi</h2>' + barsHtml + '</div>' +
+      '<div class="box"><h2>Anggota aktif per tahun terdaftar</h2>' + angHtml +
       '<p class="privacy">Halaman publik hanya menampilkan jumlah (agregat). Nama anggota hanya tampil di area admin setelah login.</p></div>' +
     '</div>';
   }

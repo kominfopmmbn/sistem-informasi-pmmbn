@@ -140,6 +140,6 @@ class HomeMapSectionTest extends TestCase
 
         $this->assertSame(Str::slug($nama), $p['slug']);
         $this->assertSame(3, $p['anggota']);
-        $this->assertSame(['PW Alpha', 'PW Beta'], $p['zonaList']);
+        $this->assertSame(2, $p['jumlahWilayah']);
     }
 }

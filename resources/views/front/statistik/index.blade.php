@@ -42,7 +42,7 @@
         <div class="panel" id="panel" role="tabpanel"></div>
 
         <p class="note">
-            Data yang ditampilkan bersifat agregat. Provinsi yang memiliki lebih dari satu pimpinan wilayah (zona) ditampilkan per baris wilayah pada tabel Wilayah.
+            Data yang ditampilkan bersifat agregat. Satu provinsi dapat memiliki lebih dari satu wilayah kepengurusan. Daerah yang belum memiliki pimpinan wilayah (PW) tetap ditampilkan di tabel, tetapi tidak dihitung sebagai wilayah.
         </p>
     </main>
 </div>

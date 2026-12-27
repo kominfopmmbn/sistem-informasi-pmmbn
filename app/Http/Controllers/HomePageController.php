@@ -87,9 +87,7 @@ class HomePageController extends Controller
             }
             $province['slug'] = $wilayah['slug'];
             $province['anggota'] = array_sum(array_column($wilayah['kampus'], 'a'));
-            if (isset($wilayah['zonaList'])) {
-                $province['zonaList'] = $wilayah['zonaList'];
-            }
+            $province['jumlahWilayah'] = $wilayah['jumlahWilayah'];
         }
         unset($province);
 

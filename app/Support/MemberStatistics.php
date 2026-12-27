@@ -10,7 +10,8 @@ use Illuminate\Support\Str;
 
 class MemberStatistics
 {
-    public const string CACHE_KEY = 'statistik.data';
+    /** Naikkan versinya bila bentuk data berubah, agar cache lama tidak terpakai setelah deploy. */
+    public const string CACHE_KEY = 'statistik.data.v2';
 
     public const string ZONE_WITHOUT_LEADER = 'Belum ada PW';
 
@@ -44,9 +45,16 @@ class MemberStatistics
 
         return [
             'kabkota' => $colleges->pluck('city_code')->filter()->unique()->count(),
+            // Wilayah = daerah kepengurusan satu PW, jadi yang belum punya PW tidak dihitung.
+            'jumlahWilayah' => self::countLeaders($colleges),
             'angkatan' => $angkatan,
             'wilayah' => $wilayah,
         ];
+    }
+
+    private static function countLeaders(Collection $colleges): int
+    {
+        return $colleges->pluck('regionalLeader.id')->filter()->unique()->count();
     }
 
     private static function wilayah(string $nama, Collection $colleges): array
@@ -63,7 +71,11 @@ class MemberStatistics
             return $row;
         })->values();
 
-        $result = ['slug' => Str::slug($nama), 'nama' => $nama];
+        $result = [
+            'slug' => Str::slug($nama),
+            'nama' => $nama,
+            'jumlahWilayah' => self::countLeaders($colleges),
+        ];
 
         if ($zoned) {
             $hasLeaderless = $kampus->contains('zona', self::ZONE_WITHOUT_LEADER);

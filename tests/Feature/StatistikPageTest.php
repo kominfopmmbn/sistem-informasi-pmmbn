@@ -110,6 +110,25 @@ class StatistikPageTest extends TestCase
         $this->assertArrayNotHasKey('zonaList', $w);
     }
 
+    public function test_wilayah_count_only_includes_existing_leaders(): void
+    {
+        [$first, $second, $third] = Province::query()->orderBy('id')->take(3)->get()->all();
+        $alpha = $this->makeLeader(name: 'PW Alpha');
+        $this->makeCollege(province: $first, name: 'K', leader: $alpha);
+        $this->makeCollege(province: $first, name: 'L', leader: $this->makeLeader(name: 'PW Beta'));
+        $this->makeCollege(province: $first, name: 'M');
+        $this->makeCollege(province: $second, name: 'N', leader: $alpha);
+        $this->makeCollege(province: $third, name: 'O');
+
+        $data = MemberStatistics::build();
+
+        // PW Alpha memegang dua provinsi, tetapi tetap satu wilayah.
+        $this->assertSame(2, $data['jumlahWilayah']);
+        $this->assertSame(2, $this->wilayah(data: $data, province: $first)['jumlahWilayah']);
+        $this->assertSame(1, $this->wilayah(data: $data, province: $second)['jumlahWilayah']);
+        $this->assertSame(0, $this->wilayah(data: $data, province: $third)['jumlahWilayah']);
+    }
+
     public function test_detail_renders_with_selected_slug(): void
     {
         $response = $this->get(route('statistik.detail', ['w' => 'jawa-timur']));

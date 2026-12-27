@@ -18,7 +18,7 @@
         {{-- BARIS 2: 3 Stat Card (clickable) --}}
         <div class="row g-3 mb-4">
 
-            {{-- Card 1: Wilayah --}}
+            {{-- Card 1: Provinsi --}}
             <div class="col-12 col-md-4">
                 <a href="{{ url('/statistik?tab=wilayah') }}" class="sebaran-card h-100">
                     <div class="sebaran-card-icon">
@@ -28,7 +28,7 @@
                         </svg>
                     </div>
                     <div class="d-flex flex-column flex-grow-1">
-                        <div class="sebaran-card-title">{{ number_format($provinceCount, 0, ',', '.') }} Wilayah</div>
+                        <div class="sebaran-card-title">{{ number_format($provinceCount, 0, ',', '.') }} Provinsi</div>
                         <div class="sebaran-card-desc">Sebaran kepengurusan dan anggota di berbagai daerah di Indonesia.</div>
                         <div class="sebaran-card-go">Lihat rincian →</div>
                     </div>
@@ -86,7 +86,7 @@
         <div class="sebaran-strip" id="sebaran-strip" aria-live="polite"></div>
 
         <p class="sebaran-note">
-            Klik marker pada peta untuk zoom ke wilayah dan melihat ringkasannya. Rincian lengkap ada di halaman detail dan dashboard.
+            Klik marker pada peta untuk zoom ke provinsi dan melihat ringkasannya. Rincian lengkap ada di halaman detail dan dashboard.
         </p>
 
     </div>
@@ -375,7 +375,7 @@
             .replace(/-+/g, '-');
     }
 
-    // Normalisasi struktur agar tetap aman jika field opsional (slug/anggota/zonaList) belum ada di controller
+    // Normalisasi struktur agar tetap aman jika field opsional (slug/anggota/jumlahWilayah) belum ada di controller
     var wilayahList = Object.keys(rawCampusData || {}).map(function (provinsi) {
         var d = rawCampusData[provinsi] || {};
         var campuses = Array.isArray(d.campuses) ? d.campuses : [];
@@ -387,8 +387,7 @@
         var anggota = d.anggota !== undefined ? Number(d.anggota)
                     : (d.member_count !== undefined ? Number(d.member_count) : null);
 
-        var zonaCount = Array.isArray(d.zonaList) ? d.zonaList.length
-                      : (d.zona_count !== undefined ? Number(d.zona_count) : null);
+        var jumlahWilayah = d.jumlahWilayah !== undefined ? Number(d.jumlahWilayah) : null;
 
         return {
             nama: provinsi,
@@ -397,7 +396,7 @@
             campuses: campuses,
             kotaCount: uniqueKota.size,
             anggota: anggota,
-            zonaCount: zonaCount
+            jumlahWilayah: jumlahWilayah
         };
     });
 
@@ -425,7 +424,7 @@
     var iconKampus = buatIconPin('#2563eb');
 
     function buatIconProvinsi(w) {
-        var badge = w.zonaCount !== null ? (w.zonaCount + ' zona') : w.campuses.length;
+        var badge = w.jumlahWilayah > 1 ? (w.jumlahWilayah + ' wilayah') : w.campuses.length;
         var label = w.nama + ', ' + w.campuses.length + ' kampus'
                   + (w.anggota !== null ? ', ' + fmt(w.anggota) + ' anggota aktif' : '');
         var html = '<button type="button" class="province-pill" aria-label="' + esc(label) + '">'
@@ -477,7 +476,7 @@
     // STRIP RINGKASAN WILAYAH
     // ================================================
     function showHint() {
-        strip.innerHTML = '<div class="sebaran-strip-hint">Klik salah satu marker pada peta untuk melihat ringkasan wilayahnya.</div>';
+        strip.innerHTML = '<div class="sebaran-strip-hint">Klik salah satu marker pada peta untuk melihat ringkasan provinsinya.</div>';
     }
 
     function showStrip(w) {
@@ -489,13 +488,13 @@
             statsHtml += '<div><strong>' + fmt(w.kotaCount) + '</strong><span>Kab/Kota</span></div>';
         }
 
-        if (w.zonaCount !== null) {
-            statsHtml += '<div><strong>' + fmt(w.zonaCount) + '</strong><span>Zona</span></div>';
+        if (w.jumlahWilayah !== null) {
+            statsHtml += '<div><strong>' + fmt(w.jumlahWilayah) + '</strong><span>Wilayah</span></div>';
         }
 
         strip.innerHTML =
             '<div>'
-                + '<div class="sebaran-strip-eyebrow">Wilayah Terpilih</div>'
+                + '<div class="sebaran-strip-eyebrow">Provinsi Terpilih</div>'
                 + '<div class="sebaran-strip-name">' + esc(w.nama) + '</div>'
             + '</div>'
             + '<div class="sebaran-strip-stats">' + statsHtml + '</div>'
