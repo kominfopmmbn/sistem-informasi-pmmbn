@@ -7,6 +7,16 @@ $(function () {
   const $province = $('#filter_province_code');
   const $city = $('#filter_city_code');
   const $form = $('#colleges-index-filter-form');
+  const $regionalLeader = $('#filter_regional_leader_id');
+
+  if ($regionalLeader.length && typeof $.fn.select2 !== 'undefined') {
+    $regionalLeader.select2({
+      placeholder: $regionalLeader.data('placeholder') || 'Semua pimpinan wilayah',
+      allowClear: true,
+      dropdownParent: $regionalLeader.parent(),
+      width: '100%'
+    });
+  }
 
   if (!$province.length || !$city.length || typeof $.fn.select2 === 'undefined') {
     return;

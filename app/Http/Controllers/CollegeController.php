@@ -20,11 +20,14 @@ class CollegeController extends Controller
             'q' => ['nullable', 'string', 'max:255'],
             'province_code' => ['nullable', 'string', 'size:2', 'exists:provinces,code'],
             'city_code' => ['nullable', 'string', 'size:4', 'exists:cities,code'],
+            // 'none' = belum ada PW (termasuk PW yang sudah dihapus); selain itu id PW.
+            'regional_leader_id' => ['nullable', 'regex:/^(none|\d+)$/'],
         ]);
 
         $q = isset($filters['q']) ? trim($filters['q']) : '';
         $provinceCode = isset($filters['province_code']) ? (string) $filters['province_code'] : null;
         $cityCode = isset($filters['city_code']) ? (string) $filters['city_code'] : null;
+        $regionalLeaderFilter = $filters['regional_leader_id'] ?? null;
 
         if ($provinceCode === null) {
             $cityCode = null;
@@ -55,9 +58,17 @@ class CollegeController extends Controller
             $query->where('city_code', $cityCode);
         }
 
+        if ($regionalLeaderFilter === 'none') {
+            $query->whereDoesntHave('regionalLeader');
+        } elseif ($regionalLeaderFilter !== null) {
+            $query->where('regional_leader_id', (int) $regionalLeaderFilter);
+        }
+
         $colleges = $query->paginate(15)->withQueryString();
 
         $provinces = Province::query()->orderBy('name')->get();
+
+        $regionalLeaders = RegionalLeader::query()->orderBy('name')->get();
 
         $filterCityName = '';
         if ($cityCode !== null) {
@@ -68,11 +79,13 @@ class CollegeController extends Controller
             'q' => $q,
             'province_code' => $provinceCode,
             'city_code' => $cityCode,
+            'regional_leader_id' => $regionalLeaderFilter,
         ];
 
         return view('admin.colleges.index', compact(
             'colleges',
             'provinces',
+            'regionalLeaders',
             'filterState',
             'filterCityName',
         ));
@@ -117,6 +130,13 @@ class CollegeController extends Controller
 
     public function destroy(College $college): RedirectResponse
     {
+        $memberCount = $college->members()->count();
+        if ($memberCount > 0) {
+            return redirect()
+                ->route('admin.colleges.index')
+                ->with('error', "Perguruan tinggi tidak bisa dihapus karena masih dipakai {$memberCount} anggota.");
+        }
+
         $college->delete();
 
         return redirect()

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreRegionalLeaderRequest;
 use App\Http\Requests\UpdateRegionalLeaderRequest;
+use App\Models\College;
 use App\Models\RegionalLeader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +72,13 @@ class RegionalLeaderController extends Controller
 
     public function destroy(RegionalLeader $regionalLeader): RedirectResponse
     {
+        $collegeCount = College::query()->where('regional_leader_id', $regionalLeader->id)->count();
+        if ($collegeCount > 0) {
+            return redirect()
+                ->route('admin.regional-leaders.index')
+                ->with('error', "Pimpinan wilayah tidak bisa dihapus karena masih dipakai {$collegeCount} perguruan tinggi.");
+        }
+
         $regionalLeader->delete();
 
         return redirect()

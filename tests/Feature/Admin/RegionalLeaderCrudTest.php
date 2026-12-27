@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\College;
 use App\Models\RegionalLeader;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -180,5 +181,53 @@ class RegionalLeaderCrudTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertSoftDeleted('regional_leaders', ['id' => $regionalLeader->id]);
+    }
+
+    public function test_destroy_refused_when_used_by_college(): void
+    {
+        $this->actingAsAdministrator();
+        $regionalLeader = RegionalLeader::query()->create(['code' => 'RL050', 'name' => 'Masih Dipakai']);
+        College::query()->create([
+            'name' => 'Kampus PW',
+            'province_code' => '35',
+            'city_code' => '3578',
+            'lat' => 0,
+            'long' => 0,
+            'regional_leader_id' => $regionalLeader->id,
+        ]);
+
+        $this->delete(route('admin.regional-leaders.destroy', $regionalLeader))
+            ->assertRedirect(route('admin.regional-leaders.index'))
+            ->assertSessionHas('error', 'Pimpinan wilayah tidak bisa dihapus karena masih dipakai 1 perguruan tinggi.');
+
+        $this->assertNotSoftDeleted('regional_leaders', ['id' => $regionalLeader->id]);
+    }
+
+    public function test_store_rejects_duplicate_name(): void
+    {
+        $this->actingAsAdministrator();
+        RegionalLeader::query()->create(['code' => 'RLN1', 'name' => 'Nama Sama']);
+
+        $this->post(route('admin.regional-leaders.store'), [
+            'code' => 'RLN2',
+            'name' => 'Nama Sama',
+        ])->assertSessionHasErrors(['name']);
+    }
+
+    public function test_update_allows_keeping_own_name_but_rejects_others(): void
+    {
+        $this->actingAsAdministrator();
+        RegionalLeader::query()->create(['code' => 'RLN1', 'name' => 'Nama Lain']);
+        $regionalLeader = RegionalLeader::query()->create(['code' => 'RLN2', 'name' => 'Nama Sendiri']);
+
+        $this->put(route('admin.regional-leaders.update', $regionalLeader), [
+            'code' => 'RLN2',
+            'name' => 'Nama Sendiri',
+        ])->assertSessionHasNoErrors();
+
+        $this->put(route('admin.regional-leaders.update', $regionalLeader), [
+            'code' => 'RLN2',
+            'name' => 'Nama Lain',
+        ])->assertSessionHasErrors(['name']);
     }
 }
