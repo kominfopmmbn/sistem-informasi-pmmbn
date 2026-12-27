@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Instance demo untuk screenshot manual book: database MySQL `pmmbn_manual` dan storage sendiri,
+# terpisah dari database `pmmbn` dan folder storage/ aplikasi.
+# Pemakaian: docs/manual/tools/demo.sh reset | serve
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+DEMO="$ROOT/docs/manual/.demo"
+EXPECTED_DB=pmmbn_manual
+cd "$ROOT"
+
+export APP_ENV=local APP_URL=http://127.0.0.1:8123
+export DB_CONNECTION=mysql DB_DATABASE="$EXPECTED_DB"
+export LARAVEL_STORAGE_PATH="$DEMO/storage"
+export MAIL_MAILER=log LOG_CHANNEL=single QUEUE_CONNECTION=sync SESSION_DRIVER=file CACHE_STORE=file
+export ADMIN_EMAIL=admin@contoh.test ADMIN_PASSWORD='ManualDemo2026!' ADMIN_NAME='Admin Demo'
+
+# Pastikan Laravel benar-benar memakai database demo, bukan nilai dari .env.
+guard() {
+    local db
+    db="$(php artisan tinker --execute='echo DB::connection()->getDatabaseName();' | tail -n 1)"
+    if [ "$db" != "$EXPECTED_DB" ]; then
+        echo "BERHENTI: Laravel memakai database '$db', bukan '$EXPECTED_DB'." >&2
+        exit 1
+    fi
+}
+
+case "${1:-}" in
+    reset)
+        rm -rf "$DEMO"
+        mkdir -p "$DEMO"/storage/{app/private,app/public,framework/{cache/data,sessions,views},logs}
+        guard
+        php artisan migrate --force            # membuat database bila belum ada
+        php artisan migrate:fresh --seed --force
+        ;;
+    serve)
+        guard
+        cd "$ROOT/public"   # server.php Laravel memakai getcwd() sebagai folder public
+        exec php -S 127.0.0.1:8123 "$ROOT/docs/manual/tools/router.php"
+        ;;
+    *)
+        echo "Pemakaian: $0 reset|serve" >&2
+        exit 1
+        ;;
+esac
