@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -77,7 +78,17 @@ class UserController extends Controller
             $data['password'] = $request->validated('password');
         }
 
-        $user->update($data);
+        $user->fill($data);
+        if ($user->isDirty('password')) {
+            $user->setRememberToken(Str::random(60));
+        }
+        $user->save();
+
+        // Mengganti password sendiri tidak mengeluarkan sesi yang sedang dipakai.
+        if ($user->is($request->user())) {
+            auth()->setUser($user);
+        }
+
         $this->syncSingleRole($user, $request->validated('role_id'));
 
         return redirect()

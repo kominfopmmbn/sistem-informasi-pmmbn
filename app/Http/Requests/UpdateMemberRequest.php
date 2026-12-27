@@ -41,7 +41,8 @@ class UpdateMemberRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:255',
-                Rule::unique($table, 'nim')->ignore($record->getKey()),
+                // Antar aktivasi boleh sama (lihat peringatan di halaman tinjau); yang unik adalah NIM anggota.
+                ...($record instanceof Member ? [Rule::unique('members', 'nim')->ignore($record->getKey())] : []),
             ],
             'full_name' => ['required', 'string', 'max:255'],
             'email' => [

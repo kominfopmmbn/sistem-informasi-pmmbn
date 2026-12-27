@@ -4,14 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreVillageRequest;
 use App\Http\Requests\UpdateVillageRequest;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
 use App\Models\City;
 use App\Models\District;
 use App\Models\Province;
 use App\Models\Village;
 use App\Support\RegionCode;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class VillageController extends Controller
 {
@@ -116,10 +117,14 @@ class VillageController extends Controller
     {
         $data = $request->validated();
         if ((string) $data['district_code'] !== (string) $village->district_code) {
-            $data['code'] = RegionCode::nextVillageCode(districtCode: $data['district_code']);
+            $newVillageCode = RegionCode::nextVillageCode(districtCode: $data['district_code']);
+            DB::transaction(function () use ($village, $data, $newVillageCode): void {
+                $village->update($this->withTimestamps($data, false));
+                RegionCode::recodeVillage(village: $village, newVillageCode: $newVillageCode);
+            });
+        } else {
+            $village->update($this->withTimestamps($data, false));
         }
-
-        $village->update($this->withTimestamps($data, false));
 
         return redirect()
             ->route('admin.villages.index')
@@ -128,6 +133,12 @@ class VillageController extends Controller
 
     public function destroy(Village $village): RedirectResponse
     {
+        if (RegionCode::villageInUse((string) $village->code)) {
+            return redirect()
+                ->route('admin.villages.index')
+                ->with('error', 'Desa/kelurahan tidak dapat dihapus karena masih dipakai sebagai domisili anggota atau pemohon.');
+        }
+
         $village->delete();
 
         return redirect()

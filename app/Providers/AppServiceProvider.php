@@ -8,6 +8,7 @@ use App\Policies\ArticlePolicy;
 use App\Support\VerifiedActivationEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -43,6 +44,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->configureRateLimiters();
+
+        // Data dari pemohon (mis. nama) tidak boleh menjadi tautan Markdown di email resmi.
+        Markdown::withSecuredEncoding();
 
         // Popup banner di semua halaman publik; `?banner=<slug>` menjadikan banner itu slide pertama
         // dan memaksa popup tampil walau sudah ditutup di sesi ini.

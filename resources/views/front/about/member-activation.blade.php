@@ -47,7 +47,7 @@
             <div class="col-lg-8 col-md-10">
                 @foreach ($memberActivation?->media()->where('collection_name', \App\Models\Member::SUPPORTING_DOCUMENTS_COLLECTION)->get() ?? collect() as $m)
                     <form id="member-supporting-delete-{{ $m->getKey() }}"
-                        action="{{ route('admin.member-activations.supporting-media.destroy', ['member_activation' => $memberActivation, 'media' => $m]) }}"
+                        action="{{ URL::temporarySignedRoute('about.member-activation.supporting-media.destroy', now()->addMinutes(30), ['member_activation' => $memberActivation, 'media' => $m]) }}"
                         method="POST" class="d-none" aria-hidden="true">
                         @csrf
                         @method('DELETE')

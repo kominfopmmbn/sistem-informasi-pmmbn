@@ -60,4 +60,16 @@ class KtaNumberGenerationTest extends TestCase
             'regional_leader_id' => $regionalLeader->id,
         ]);
     }
+
+    public function test_automatic_number_skips_manual_numbers(): void
+    {
+        $taken = '00'.date('y').'0001';
+        Member::query()->create(['full_name' => 'Khusus'])->kta()->create(['is_manual' => true, 'number' => $taken]);
+
+        $kta = Member::query()->create(['full_name' => 'Biasa'])->kta()->create();
+        $next = Member::query()->create(['full_name' => 'Berikutnya'])->kta()->create();
+
+        $this->assertSame('00'.date('y').'0002', $kta->number);
+        $this->assertSame('00'.date('y').'0003', $next->number);
+    }
 }

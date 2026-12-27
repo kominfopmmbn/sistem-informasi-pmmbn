@@ -42,7 +42,7 @@
                   class="col-md-8 news-filter d-flex gap-3 justify-content-center flex-wrap align-items-center">
                 <div class="search-wrapper">
                     <i class="bi bi-search"></i>
-                    <input type="text" name="q" value="{{ request('q') }}" class="form-control filter-control" placeholder="Cari berita…">
+                    <input type="text" name="q" value="{{ $q }}" class="form-control filter-control" placeholder="Cari berita…">
                 </div>
                 @php($months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'])
                 <select name="month" class="form-select filter-control" onchange="this.form.submit()">

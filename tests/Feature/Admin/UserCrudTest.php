@@ -286,4 +286,42 @@ class UserCrudTest extends TestCase
         $this->assertSame('Nama Editor', $target->fresh()->name);
         $this->assertTrue($target->fresh()->hasRole('Editor'));
     }
+
+    public function test_password_change_ends_sessions_and_remember_me_of_that_user(): void
+    {
+        $victim = User::factory()->create(['password' => 'password-lama']);
+        $victim->assignRole('Administrator');
+        $login = $this->post(route('admin.auth.login'), ['email' => $victim->email, 'password' => 'password-lama', 'remember' => '1']);
+        $this->get(route('admin.users.index'))->assertOk();
+        $session = session()->all();
+        $token = $victim->fresh()->remember_token;
+
+        $this->actingAsUser();
+        $this->flushSession();
+        $this->put(route('admin.users.update', $victim), [
+            'name' => $victim->name, 'email' => $victim->email, 'role_id' => $this->administratorRole()->id,
+            'password' => 'password-baru-123', 'password_confirmation' => 'password-baru-123',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.users.index'));
+        $this->assertNotSame($token, $victim->fresh()->remember_token);
+
+        // Kembali sebagai peramban korban dengan sesi lamanya.
+        auth()->forgetGuards();
+        $this->flushSession();
+        $this->withSession($session)->get(route('admin.users.index'))->assertRedirect(route('admin.auth.login'));
+    }
+
+    public function test_changing_own_password_keeps_current_session(): void
+    {
+        $user = User::factory()->create(['password' => 'password-lama']);
+        $user->assignRole('Administrator');
+        $this->post(route('admin.auth.login'), ['email' => $user->email, 'password' => 'password-lama']);
+
+        $this->put(route('admin.users.update', $user), [
+            'name' => $user->name, 'email' => $user->email, 'role_id' => $this->administratorRole()->id,
+            'password' => 'password-baru-123', 'password_confirmation' => 'password-baru-123',
+        ])->assertSessionHasNoErrors();
+
+        auth()->forgetGuards();
+        $this->get(route('admin.users.index'))->assertOk();
+    }
 }

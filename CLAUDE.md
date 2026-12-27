@@ -36,10 +36,11 @@ This split is central. A **`MemberActivation`** is a *pending* public submission
 1. Public form at `/about/member-activation` requires an OTP-verified email first (`MemberActivationEmailOtpVerification`: hashed OTP, 10-minute expiry, 5 attempts). Proof of verification lives in the applicant's **session** (`App\Support\VerifiedActivationEmail`), not in the table, and is consumed on submit. The form then creates a `MemberActivation` (status PENDING) plus uploaded supporting documents.
 2. Every state change is logged in `MemberActivationStatusLog` (status_id: 1 PENDING, 2 VERIFIED, 3 REJECTED); the model exposes `currentStatus` (latest log).
 3. Admin reviews under `admin/member-activations`, can fetch a fuzzy `suggestion-member` match, then `accept` (creates the `Member` + its `Kta`) or `reject`.
+   Both require the `status_log_id` the reviewer saw, and are refused if the applicant resubmitted since. NIM is unique among `members` only: activations may share a NIM, and the review page warns about it.
 4. `Kta` auto-generates a unique yearly-sequenced `number` on create; the card is viewable/printable at the public `kta/{ktaToken}` route, keyed by the random `public_token`, never by the guessable `number` (PDF via `spatie/laravel-pdf` + dompdf, QR via `simple-qrcode`).
 
 ### Geographic data & lookups
-`laravolt/indonesia` provides hierarchical `provinces → cities → districts → villages` (code-based keys). `LookupController` exposes public, rate-limited (`throttle:120,1`) **Select2-format** JSON at `/select/{cities,colleges,districts,villages}` (`{results, pagination:{more}}`), each filtered by its parent code + case-insensitive `q`. Frontend cascading selects depend on these.
+`laravolt/indonesia` provides hierarchical `provinces → cities → districts → villages` (code-based keys). `LookupController` exposes public, rate-limited (`throttle:120,1`) **Select2-format** JSON at `/select/{cities,colleges,districts,villages}` (`{results, pagination:{more}}`), each filtered by its parent code + case-insensitive `q`. Frontend cascading selects depend on these. Members, activations and colleges store region codes **without foreign keys**: change a code only through `App\Support\RegionCode::recode*()`, inside a transaction.
 
 ## Conventions
 

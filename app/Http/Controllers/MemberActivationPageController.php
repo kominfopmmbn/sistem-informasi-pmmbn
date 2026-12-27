@@ -31,6 +31,12 @@ class MemberActivationPageController extends Controller
     {
         $memberActivation = null;
         if ($request->filled('member_activation_id')) {
+            abort_unless(
+                $request->hasValidSignature(),
+                Response::HTTP_FORBIDDEN,
+                'Tautan aktivasi ulang tidak berlaku atau sudah kedaluwarsa. Silakan daftar ulang lewat formulir.',
+            );
+
             try {
                 $memberActivationId = decrypt($request->input('member_activation_id'));
             } catch (DecryptException $e) {
@@ -77,7 +83,7 @@ class MemberActivationPageController extends Controller
             }
         }
 
-        $existingSupportingCount = 0;
+        $existingSupportingCount = $memberActivation?->media->count() ?? 0;
         $maxNewSupportingFiles = max(
             0,
             min(
@@ -126,24 +132,41 @@ class MemberActivationPageController extends Controller
     /** Dokumen milik pendaftaran yang ditolak, dibuka lewat URL bertanda tangan dari halaman aktivasi ulang. */
     public function showSupportingMedia(MemberActivation $member_activation, Media $media): StreamedResponse
     {
+        $this->assertRejectedOwner($member_activation, $media);
+
+        return UploadedMedia::response($media);
+    }
+
+    /** Pemohon menghapus dokumennya sendiri; akses sama dengan showSupportingMedia(). */
+    public function destroySupportingMedia(MemberActivation $member_activation, Media $media): RedirectResponse
+    {
+        $this->assertRejectedOwner($member_activation, $media);
+        $media->delete();
+
+        return redirect()->back();
+    }
+
+    private function assertRejectedOwner(MemberActivation $activation, Media $media): void
+    {
         abort_unless(
-            $member_activation->currentStatus?->isRejected()
-                && $media->model()->is($member_activation)
+            $activation->currentStatus?->isRejected()
+                && $media->model()->is($activation)
                 && $media->collection_name === Member::SUPPORTING_DOCUMENTS_COLLECTION,
             404,
         );
-
-        return UploadedMedia::response($media);
     }
 
     public function store(StoreMemberActivationRequest $request): RedirectResponse
     {
         DB::beginTransaction();
 
-        $memberActivation = MemberActivation::query()->updateOrCreate(
-            ['email' => $request->email],
-            $request->validatedPersistable()
-        );
+        // Identitas pendaftaran adalah email. Pengajuan yang dihapus admin dibuka lagi tanpa dokumen lamanya.
+        $memberActivation = MemberActivation::withTrashed()->lockForUpdate()->firstOrNew(['email' => $request->input('email')]);
+        if ($memberActivation->trashed()) {
+            $memberActivation->clearMediaCollection(Member::SUPPORTING_DOCUMENTS_COLLECTION);
+            $memberActivation->restore();
+        }
+        $memberActivation->fill($request->validatedPersistable())->save();
         MemberController::attachSupportingDocumentsFromRequest($request, $memberActivation);
 
         $statusLog = $memberActivation->memberActivationStatusLogs()->make([

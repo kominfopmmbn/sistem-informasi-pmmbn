@@ -102,6 +102,122 @@ class MemberActivationAdminTest extends TestCase
         ], $overrides);
     }
 
+    /** Data form Terima/Tolak seperti dikirim halaman tinjau; membuat log PENDING bila belum ada. */
+    private function reviewed(MemberActivation $activation, array $extra = []): array
+    {
+        $log = $activation->currentStatus()->first()
+            ?? $activation->memberActivationStatusLogs()->create(['status_id' => MemberActivationStatus::PENDING->value]);
+
+        return ['status_log_id' => $log->id, ...$extra];
+    }
+
+    private function actingAsAdministrator(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+    }
+
+    public function test_review_is_refused_when_applicant_resubmitted(): void
+    {
+        Notification::fake();
+        $this->actingAsAdministrator();
+        $activation = MemberActivation::query()->create($this->completeActivationAttributes());
+        $stale = $this->reviewed($activation, ['notes' => 'x']);
+        $activation->memberActivationStatusLogs()->create(['status_id' => MemberActivationStatus::PENDING->value]);
+
+        foreach (['accept', 'reject'] as $action) {
+            $this->patch(route("admin.member-activations.$action", $activation), $stale)
+                ->assertRedirect(route('admin.member-activations.edit', $activation))
+                ->assertSessionHas('error');
+        }
+
+        $this->assertSame(0, Member::query()->count());
+        $this->assertTrue($activation->currentStatus()->first()->isPending());
+        Notification::assertNothingSent();
+    }
+
+    public function test_processed_activation_cannot_be_accepted_again(): void
+    {
+        Notification::fake();
+        $this->actingAsAdministrator();
+        $activation = MemberActivation::query()->create($this->completeActivationAttributes());
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation))->assertSessionHas('success');
+
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation))->assertSessionHas('error');
+        $this->assertSame(1, Member::query()->count());
+    }
+
+    public function test_reject_records_status_for_reviewed_submission(): void
+    {
+        Notification::fake();
+        $this->actingAsAdministrator();
+        $activation = MemberActivation::query()->create($this->completeActivationAttributes());
+
+        $this->patch(route('admin.member-activations.reject', $activation), $this->reviewed($activation, ['notes' => 'Kurang lengkap']))
+            ->assertRedirect(route('admin.member-activations.index'));
+        $this->assertTrue($activation->currentStatus()->first()->isRejected());
+    }
+
+    public function test_accept_refuses_nim_of_existing_member_and_keeps_documents(): void
+    {
+        Notification::fake();
+        $this->actingAsAdministrator();
+        $activation = MemberActivation::query()->create($this->completeActivationAttributes());
+        Member::query()->create(['nim' => 'NIM-ACT-1', 'full_name' => 'Pemilik'])->delete();
+        $media = UploadedMedia::attach($activation, UploadedFile::fake()->createWithContent('a.pdf', '%PDF-1.4'), Member::SUPPORTING_DOCUMENTS_COLLECTION);
+
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation))->assertSessionHasErrors('nim');
+
+        $this->assertTrue($media->fresh()->model->is($activation));
+        Storage::disk('local')->assertExists($media->getPathRelativeToRoot());
+    }
+
+    public function test_index_survives_accepted_activation_without_member(): void
+    {
+        Notification::fake();
+        $this->actingAsAdministrator();
+        $activation = MemberActivation::query()->create($this->completeActivationAttributes());
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation));
+        $this->get(route('admin.member-activations.index'))->assertOk()->assertSee('title="Lihat Anggota"', false);
+
+        Member::query()->firstOrFail()->delete();
+        $this->get(route('admin.member-activations.index'))->assertOk()->assertSee('Calon Anggota')->assertDontSee('title="Lihat Anggota"', false);
+    }
+
+    public function test_edit_page_warns_about_same_nim_in_other_activation(): void
+    {
+        $this->actingAsAdministrator();
+        $activation = MemberActivation::query()->create($this->completeActivationAttributes());
+        $url = route('admin.member-activations.edit', $activation);
+        $this->get($url)->assertOk()->assertDontSee('NIM ini juga dipakai');
+
+        MemberActivation::query()->create(['nim' => 'NIM-ACT-1', 'full_name' => 'Pesaing', 'email' => 'pesaing@example.test', 'date_of_birth' => '2000-01-01']);
+        $this->get($url)->assertOk()->assertSee('NIM ini juga dipakai')->assertSee('pesaing@example.test');
+    }
+
+    public function test_suggestion_search_beyond_matches_requires_members_view(): void
+    {
+        $activation = MemberActivation::query()->create($this->completeActivationAttributes());
+        Member::query()->create(['nim' => 'NIM-ACT-1', 'full_name' => 'Cocok']);
+        Member::query()->create(['nim' => 'NIM-LAIN', 'full_name' => 'Rahasia', 'address' => 'Alamat rahasia']);
+        $url = route('admin.member-activations.suggestion-member', [
+            'member_activation' => $activation, 'draw' => 1, 'start' => 0, 'length' => 10,
+            'columns' => [['data' => 'full_name', 'name' => 'full_name', 'searchable' => 'true', 'orderable' => 'true', 'search' => ['value' => '', 'regex' => 'false']]],
+            'search' => ['value' => 'a', 'regex' => 'false'],
+        ]);
+        $plain = str_replace('search%5Bvalue%5D=a', 'search%5Bvalue%5D=', $url);
+
+        $reviewer = User::factory()->create();
+        $reviewer->givePermissionTo('member-activations.update');
+        $this->actingAs($reviewer);
+        $this->get($url)->assertOk()->assertJsonMissing(['full_name' => 'Rahasia']);
+        $this->get($plain)->assertOk()->assertJsonFragment(['full_name' => 'Cocok']);
+
+        $reviewer->givePermissionTo('members.view');
+        $this->get($url)->assertOk()->assertJsonFragment(['full_name' => 'Rahasia'])->assertDontSee('Alamat rahasia');
+    }
+
     public function test_edit_page_renders_for_admin(): void
     {
         /** @var User $user */
@@ -214,7 +330,7 @@ class MemberActivationAdminTest extends TestCase
             )
         );
 
-        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation))
             ->assertRedirect(route('admin.member-activations.index'))
             ->assertSessionHas('success');
 
@@ -243,7 +359,7 @@ class MemberActivationAdminTest extends TestCase
 
         Cache::put(Member::HOME_MEMBER_COUNT_CACHE_KEY, 999, now()->addDay());
 
-        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation))
             ->assertRedirect(route('admin.member-activations.index'));
 
         // Cache count basi harus ter-forget setelah anggota baru dibuat (post-commit di accept()).
@@ -268,7 +384,7 @@ class MemberActivationAdminTest extends TestCase
             )
         );
 
-        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation))
             ->assertRedirect(route('admin.member-activations.index'))
             ->assertSessionHas('success');
 
@@ -293,7 +409,7 @@ class MemberActivationAdminTest extends TestCase
         );
         $activation->college->update(['regional_leader_id' => null]);
 
-        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation))
             ->assertSessionHasErrors(['college_id']);
 
         $this->assertSame(
@@ -319,7 +435,7 @@ class MemberActivationAdminTest extends TestCase
         );
         $activation->college->regionalLeader->delete();
 
-        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation))
             ->assertSessionHasErrors(['college_id']);
 
         $this->assertDatabaseMissing('members', [
@@ -347,7 +463,7 @@ class MemberActivationAdminTest extends TestCase
             )
         );
 
-        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation))
             ->assertSessionHasErrors(['college_id']);
 
         $this->assertDatabaseMissing('members', [
@@ -435,7 +551,7 @@ class MemberActivationAdminTest extends TestCase
         $oldPath = $attach($member, 'lama.pdf')->getPathRelativeToRoot();
         $attach($activation, 'Baru Asli.pdf');
 
-        $this->patch(route('admin.member-activations.accept', $activation), ['member_id' => $member->id])
+        $this->patch(route('admin.member-activations.accept', $activation), $this->reviewed($activation, ['member_id' => $member->id]))
             ->assertSessionHas('success');
 
         $media = $member->fresh()->getMedia(Member::SUPPORTING_DOCUMENTS_COLLECTION);

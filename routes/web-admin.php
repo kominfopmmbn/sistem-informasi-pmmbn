@@ -39,7 +39,8 @@ Route::group([
         ->middleware('auth');
 });
 
-Route::middleware(['auth'])->group(function (): void {
+// auth.session: sesi & remember-me lama gugur setelah password diganti.
+Route::middleware(['auth', 'auth.session'])->group(function (): void {
     Route::resource('users', UserController::class)
         ->except(['show'])
         ->middlewareFor('index', 'permission:users.view')

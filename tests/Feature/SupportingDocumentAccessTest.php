@@ -113,7 +113,9 @@ class SupportingDocumentAccessTest extends TestCase
 
         $this->get(route($route, $params))->assertForbidden();
         $this->get($signed)->assertOk();
-        $this->get(route('about.member-activation.index', ['member_activation_id' => encrypt($activation->id)]))
+        $form = ['member_activation_id' => encrypt($activation->id)];
+        $this->get(route('about.member-activation.index', $form))->assertForbidden();
+        $this->get(URL::temporarySignedRoute('about.member-activation.index', now()->addDay(), $form))
             ->assertOk()->assertSee('KTP Budi.pdf')->assertSee('signature=');
 
         $activation->memberActivationStatusLogs()->create(['status_id' => MemberActivationStatus::PENDING->value]);
@@ -121,6 +123,22 @@ class SupportingDocumentAccessTest extends TestCase
 
         $this->travel(31)->minutes();
         $this->get($signed)->assertForbidden();
+    }
+
+    public function test_applicant_deletes_own_document_only_with_valid_signature(): void
+    {
+        $activation = $this->rejectedActivation();
+        $media = $this->attach($activation);
+        $foreign = $this->attach($this->rejectedActivation('b@example.test'));
+        $route = 'about.member-activation.supporting-media.destroy';
+        $signed = fn ($m) => URL::temporarySignedRoute($route, now()->addMinutes(30), ['member_activation' => $activation, 'media' => $m]);
+
+        $this->delete(route($route, ['member_activation' => $activation, 'media' => $media]))->assertForbidden();
+        $this->delete($signed($foreign))->assertNotFound();
+        $this->delete($signed($media))->assertRedirect();
+
+        $this->assertModelMissing($media);
+        $this->assertModelExists($foreign);
     }
 
     /** @return array<string, array{string}> */

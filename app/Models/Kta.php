@@ -38,6 +38,11 @@ class Kta extends Model
             try {
                 $model->order_number = $model->generateOrderNumber($model);
                 $model->number = $model->generateNumber($model);
+                // Nomor manual bisa kebetulan sama dengan nomor otomatis berikutnya: lewati.
+                while (self::query()->where('number', $model->number)->exists()) {
+                    $model->order_number++;
+                    $model->number = $model->generateNumber($model);
+                }
             } catch (\Throwable $e) {
                 Log::error('Kta creating failed: ' . $e->getMessage(), [
                     'model' => $model->toArray(),
@@ -59,7 +64,7 @@ class Kta extends Model
     public function generateOrderNumber(self $model): int
     {
         $year = date('Y');
-        $orderNumberByYear = DB::table('kta')->whereYear('created_at', '=', $year)->orderBy('order_number', 'desc')->first();
+        $orderNumberByYear = DB::table('kta')->whereYear('created_at', '=', $year)->orderBy('order_number', 'desc')->lockForUpdate()->first();
         return $orderNumberByYear ? $orderNumberByYear->order_number + 1 : 1;
     }
 

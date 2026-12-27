@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\College;
+use App\Models\Member;
+use App\Models\MemberActivation;
 use App\Models\District;
 use App\Models\User;
 use App\Models\Village;
@@ -300,5 +303,73 @@ class RegionsCrudTest extends TestCase
         ]))
             ->assertOk()
             ->assertJsonStructure(['results', 'pagination']);
+    }
+
+    /** @return array{City, District, Village} */
+    private function regionTree(): array
+    {
+        $city = City::query()->orderBy('code')->firstOrFail();
+        $district = District::query()->create(['code' => $city->code.'81', 'city_code' => $city->code, 'name' => 'Kecamatan Uji']);
+        $village = Village::query()->create(['code' => $district->code.'0001', 'district_code' => $district->code, 'name' => 'Desa Uji']);
+
+        return [$city, $district, $village];
+    }
+
+    public function test_moving_regions_keeps_member_domicile_and_birthplace(): void
+    {
+        $this->actingAsAdministrator();
+        [$city, $district, $village] = $this->regionTree();
+        $data = ['full_name' => 'Budi', 'place_of_birth_code' => $city->code, 'village_code' => $village->code];
+        $member = Member::query()->create($data);
+        $trashed = Member::query()->create($data);
+        $trashed->delete();
+        $activation = MemberActivation::query()->create($data + ['email' => 'a@example.test']);
+        $college = College::query()->create(['name' => 'Kampus', 'province_code' => $city->province_code, 'city_code' => $city->code, 'lat' => 0, 'long' => 0]);
+
+        $target = City::query()->where('province_code', '!=', $city->province_code)->firstOrFail();
+        $this->put(route('admin.cities.update', $city), ['province_code' => $target->province_code, 'name' => $city->name])->assertSessionHasNoErrors();
+        $this->assertSame($target->province_code, $college->fresh()->province_code);
+        $this->assertSame($city->fresh()->code, $college->fresh()->city_code);
+
+        $this->put(route('admin.districts.update', $district->fresh()), ['city_code' => $target->code, 'name' => 'Kecamatan Uji'])->assertSessionHasNoErrors();
+        $other = District::query()->create(['code' => $target->code.'95', 'city_code' => $target->code, 'name' => 'Tujuan']);
+        $this->put(route('admin.villages.update', $village->fresh()), ['district_code' => $other->code, 'name' => 'Desa Uji'])->assertSessionHasNoErrors();
+
+        $this->assertStringStartsWith($other->code, $village->fresh()->code);
+        foreach ([$member->fresh(), Member::withTrashed()->find($trashed->id), $activation->fresh()] as $record) {
+            $this->assertSame($village->fresh()->code, $record->village_code);
+            $this->assertSame($city->fresh()->code, $record->place_of_birth_code);
+        }
+    }
+
+    public function test_region_used_by_member_cannot_be_deleted(): void
+    {
+        $this->actingAsAdministrator();
+        [, , $village] = $this->regionTree();
+        $birthplace = City::query()->orderByDesc('code')->firstOrFail();
+        $member = Member::query()->create(['full_name' => 'Budi', 'village_code' => $village->code, 'place_of_birth_code' => $birthplace->code]);
+
+        $this->delete(route('admin.villages.destroy', $village))->assertSessionHas('error');
+        $this->delete(route('admin.cities.destroy', $birthplace))->assertSessionHas('error');
+        $this->assertModelExists($village);
+        $this->assertModelExists($birthplace);
+
+        $member->forceDelete();
+        $this->delete(route('admin.villages.destroy', $village))->assertSessionHas('success');
+        $this->assertModelMissing($village);
+    }
+
+    public function test_village_meta_requires_numeric_postal_code(): void
+    {
+        $this->actingAsAdministrator();
+        [, $district, $village] = $this->regionTree();
+        $save = fn (string $meta) => $this->put(route('admin.villages.update', $village), ['district_code' => $district->code, 'name' => 'Desa Uji', 'meta' => $meta]);
+
+        foreach (['{"pos":["1"]}', '{"pos":"abc"}', '"teks"', '[1]'] as $bad) {
+            $save($bad)->assertSessionHasErrors('meta');
+        }
+        foreach (['{}', '[]', '{"pos":null}', '{"lat":"1","pos":"60111"}'] as $good) {
+            $save($good)->assertSessionHasNoErrors();
+        }
     }
 }

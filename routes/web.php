@@ -38,6 +38,9 @@ Route::prefix('about')
                 Route::get('/{member_activation}/media/{media}', [MemberActivationPageController::class, 'showSupportingMedia'])
                     ->middleware(['signed', 'throttle:60,1'])
                     ->name('supporting-media.show');
+                Route::delete('/{member_activation}/media/{media}', [MemberActivationPageController::class, 'destroySupportingMedia'])
+                    ->middleware(['signed', 'throttle:60,1'])
+                    ->name('supporting-media.destroy');
                 Route::post('/', [MemberActivationPageController::class, 'store'])
                     ->middleware('throttle:30,1')
                     ->name('store');

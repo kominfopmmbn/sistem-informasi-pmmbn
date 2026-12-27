@@ -40,7 +40,7 @@ class MemberActivationController extends Controller
             : null;
 
         $query = MemberActivation::query()
-            ->with(['placeOfBirthCity', 'currentStatus', 'college'])
+            ->with(['placeOfBirthCity', 'currentStatus', 'college', 'member'])
             ->latest('updated_at');
 
         if ($q !== '') {
@@ -81,6 +81,11 @@ class MemberActivationController extends Controller
         return view('admin.member-activations.edit', [
             'member' => $member_activation,
             'provinces' => $provinces,
+            'sameNimActivations' => $member_activation->nim === null ? collect() : MemberActivation::query()
+                ->where('nim', $member_activation->nim)
+                ->whereKeyNot($member_activation->getKey())
+                ->with('currentStatus')
+                ->get(),
         ]);
     }
 
@@ -150,11 +155,20 @@ class MemberActivationController extends Controller
 
     public function getSuggestionMember(MemberActivation $member_activation, Request $request)
     {
+        // Tanpa izin melihat anggota, pencarian bebas dibatasi ke anggota yang NIM/emailnya cocok.
+        $onlyMatches = ! $request->input('search.value') || ! $request->user()->can('members.view');
+
         $members = Member::query()
             ->with(['college', 'placeOfBirthCity'])
-            ->when(! $request->input('search.value'), function ($query) use ($member_activation) {
-                $query->where('nim', $member_activation->nim);
-                $query->orWhere('email', $member_activation->email);
+            ->when($onlyMatches, function ($query) use ($member_activation) {
+                $query->where(function ($match) use ($member_activation) {
+                    $match->whereRaw('1 = 0');
+                    foreach (['nim', 'email'] as $column) {
+                        if (filled($member_activation->{$column})) {
+                            $match->orWhere($column, $member_activation->{$column});
+                        }
+                    }
+                });
             });
 
         return DataTables::of($members)
@@ -165,7 +179,33 @@ class MemberActivationController extends Controller
             ->addColumn('gender_name', function ($member) {
                 return $member->gender_id?->label() ?? '—';
             })
+            ->only([
+                'id', 'DT_RowIndex', 'nim', 'email', 'full_name', 'place_of_birth_city.name',
+                'date_of_birth', 'gender_name', 'phone_number', 'college.name',
+            ])
             ->make(true);
+    }
+
+    /**
+     * Kunci baris dan pastikan pengajuan masih persis yang ditinjau admin. Tiap pengiriman ulang pemohon
+     * membuat log status baru, jadi id log berubah bila datanya berubah. Panggil di dalam transaksi.
+     */
+    private function isStillReviewable(MemberActivation $activation, Request $request): bool
+    {
+        MemberActivation::query()->whereKey($activation->getKey())->lockForUpdate()->firstOrFail();
+        $activation->refresh();
+        $current = $activation->currentStatus()->first();
+
+        return $current !== null
+            && $current->isPending()
+            && $current->getKey() === $request->integer('status_log_id');
+    }
+
+    private function staleReviewResponse(MemberActivation $activation): RedirectResponse
+    {
+        return redirect()
+            ->route('admin.member-activations.edit', $activation)
+            ->with('error', 'Pengajuan ini sudah berubah atau sudah diproses. Periksa kembali data terbaru sebelum memutuskan.');
     }
 
     public function accept(MemberActivation $member_activation, Request $request): RedirectResponse
@@ -173,8 +213,23 @@ class MemberActivationController extends Controller
         $request->validate([
             'notes' => ['nullable', 'string', 'max:255'],
             'member_id' => ['nullable', 'exists:members,id'],
+            'status_log_id' => ['required', 'integer'],
         ]);
 
+        $response = DB::transaction(fn (): RedirectResponse => $this->isStillReviewable($member_activation, $request)
+            ? $this->acceptLocked($member_activation, $request)
+            : $this->staleReviewResponse($member_activation));
+
+        // Invalidasi SETELAH commit: event model `created` sudah forget di dalam transaksi, tapi read
+        // konkuren sebelum commit bisa mengisi ulang cache dengan angka basi.
+        Cache::forget(Member::HOME_MEMBER_COUNT_CACHE_KEY);
+        Cache::forget(MemberStatistics::CACHE_KEY);
+
+        return $response;
+    }
+
+    private function acceptLocked(MemberActivation $member_activation, Request $request): RedirectResponse
+    {
         // Semua data wajib lengkap (kecuali dokumen pendukung) sebelum aktivasi diterima.
         // Field-nya tidak ikut form "Terima"; jadi divalidasi dari record MemberActivation yang tersimpan.
         $completeness = Validator::make(
@@ -222,8 +277,17 @@ class MemberActivationController extends Controller
                 ->with('error', $pesanTanpaPw);
         }
 
-        DB::beginTransaction();
-        if ($request->has('member_id')) {
+        $duplicate = Member::withTrashed()
+            ->where(fn ($query) => $query->where('nim', $member_activation->nim)->orWhere('email', $member_activation->email))
+            ->when($request->filled('member_id'), fn ($query) => $query->whereKeyNot($request->input('member_id')))
+            ->exists();
+        if ($duplicate) {
+            $message = 'NIM atau email sudah dipakai anggota lain (termasuk yang terhapus). Pilih anggota tersebut di tabel atau perbaiki datanya.';
+
+            return redirect()->back()->withErrors(['nim' => $message])->with('error', $message);
+        }
+
+        if ($request->filled('member_id')) {
             $member = Member::query()->findOrFail($request->input('member_id'));
             // update member
             $member->update([
@@ -256,22 +320,6 @@ class MemberActivationController extends Controller
             ]);
         }
 
-        // Ganti dokumen lama anggota; dihapus per model agar berkas fisiknya ikut terhapus.
-        $member->media()
-            ->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION)
-            ->get()
-            ->each
-            ->delete();
-
-        // if has files supporting documents, attach to member
-        $supportingDocuments = $member_activation->media()
-            ->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION)
-            ->get();
-
-        foreach ($supportingDocuments as $media) {
-            $media->move($member, Member::SUPPORTING_DOCUMENTS_COLLECTION, fileName: $media->file_name);
-        }
-
         // create member activation status log
         $member_activation->memberActivationStatusLogs()->create([
             'status_id' => MemberActivationStatus::VERIFIED->value,
@@ -294,27 +342,42 @@ class MemberActivationController extends Controller
             ])
         );
 
-        DB::commit();
+        // Berkas dipindah paling akhir: perubahan di disk tidak ikut batal bila transaksi gagal.
+        // Ganti dokumen lama anggota; dihapus per model agar berkas fisiknya ikut terhapus.
+        $member->media()
+            ->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION)
+            ->get()
+            ->each
+            ->delete();
 
-        // Invalidasi ulang SETELAH commit: model event `created` sudah forget saat masih
-        // di dalam transaksi, tapi baris Member belum visible ke koneksi lain — read
-        // konkuren di window itu bisa me-repopulate count basi. Forget final di sini menutup race.
-        Cache::forget(Member::HOME_MEMBER_COUNT_CACHE_KEY);
-        Cache::forget(MemberStatistics::CACHE_KEY);
+        // if has files supporting documents, attach to member
+        $supportingDocuments = $member_activation->media()
+            ->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION)
+            ->get();
+
+        foreach ($supportingDocuments as $media) {
+            $media->move($member, Member::SUPPORTING_DOCUMENTS_COLLECTION, fileName: $media->file_name);
+        }
 
         return redirect()
             ->route('admin.member-activations.index')
             ->with('success', 'Anggota berhasil diaktivasi.');
     }
 
-    public function reject(MemberActivation $member_activation, Request $request)
+    public function reject(MemberActivation $member_activation, Request $request): RedirectResponse
     {
         $request->validate([
             'notes' => ['required', 'string', 'max:255'],
+            'status_log_id' => ['required', 'integer'],
         ]);
 
-        DB::beginTransaction();
+        return DB::transaction(fn (): RedirectResponse => $this->isStillReviewable($member_activation, $request)
+            ? $this->rejectLocked($member_activation, $request)
+            : $this->staleReviewResponse($member_activation));
+    }
 
+    private function rejectLocked(MemberActivation $member_activation, Request $request): RedirectResponse
+    {
         $member_activation->memberActivationStatusLogs()->create([
             'status_id' => MemberActivationStatus::REJECTED->value,
             'notes' => $request->input('notes'),
@@ -329,8 +392,6 @@ class MemberActivationController extends Controller
                 'notes' => $request->input('notes'),
             ])
         );
-
-        DB::commit();
 
         return redirect()
             ->route('admin.member-activations.index')
