@@ -28,16 +28,18 @@
   }
 
   function totals() {
-    var k = 0, a = 0;
+    var wil = 0, k = 0, a = 0;
     W.forEach(function (w) {
       var s = wStats(w);
+      wil += (Array.isArray(w.zonaList) && w.zonaList.length) ? w.zonaList.length : 1;
       k += s.k;
       a += s.a;
     });
-    return { prov: W.length, kab: Number(DATA.kabkota) || 0, k: k, a: a };
+    return { wil: wil, prov: W.length, kab: Number(DATA.kabkota) || 0, k: k, a: a };
   }
 
   var T = totals();
+  $('k-wilayah').textContent = fmt(T.wil);
   $('k-prov').textContent = fmt(T.prov);
   $('k-kab').textContent = fmt(T.kab);
   $('k-kampus').textContent = fmt(T.k);
