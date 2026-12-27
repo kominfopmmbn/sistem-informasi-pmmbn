@@ -9,6 +9,7 @@ use App\Models\MemberActivation;
 use App\Notifications\MemberActivationAccepted;
 use App\Notifications\MemberActivationRejected;
 use App\Support\MemberStatistics;
+use App\Support\UploadedMedia;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -21,6 +22,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Laravolt\Indonesia\Models\Province;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class MemberActivationController extends Controller
@@ -101,6 +103,17 @@ class MemberActivationController extends Controller
             ->with('success', 'Aktivasi Anggota berhasil dihapus.');
     }
 
+    /** Buka satu dokumen pendukung dari disk privat. */
+    public function showSupportingMedia(MemberActivation $member_activation, Media $media): StreamedResponse
+    {
+        abort_unless(
+            $media->model()->is($member_activation) && $media->collection_name === Member::SUPPORTING_DOCUMENTS_COLLECTION,
+            404,
+        );
+
+        return UploadedMedia::response($media);
+    }
+
     /** Hapus satu lampiran koleksi pendukung (hanya milik anggota ini). */
     public function destroySupportingMedia(MemberActivation $member_activation, Media $media): RedirectResponse
     {
@@ -130,7 +143,7 @@ class MemberActivationController extends Controller
 
         foreach ($files as $file) {
             if ($file instanceof UploadedFile && $file->isValid()) {
-                $member->addMedia($file)->toMediaCollection(Member::SUPPORTING_DOCUMENTS_COLLECTION);
+                UploadedMedia::attach($member, $file, Member::SUPPORTING_DOCUMENTS_COLLECTION);
             }
         }
     }
@@ -243,9 +256,11 @@ class MemberActivationController extends Controller
             ]);
         }
 
-        // delete media supporting documents from member activation
+        // Ganti dokumen lama anggota; dihapus per model agar berkas fisiknya ikut terhapus.
         $member->media()
             ->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION)
+            ->get()
+            ->each
             ->delete();
 
         // if has files supporting documents, attach to member
@@ -254,8 +269,7 @@ class MemberActivationController extends Controller
             ->get();
 
         foreach ($supportingDocuments as $media) {
-            $member->addMedia($media->getPath())
-                ->toMediaCollection(Member::SUPPORTING_DOCUMENTS_COLLECTION);
+            $media->move($member, Member::SUPPORTING_DOCUMENTS_COLLECTION, fileName: $media->file_name);
         }
 
         // create member activation status log

@@ -35,6 +35,11 @@ return [
     'disk_name' => env('MEDIA_DISK', 'public'),
 
     /*
+     * Disk untuk berkas berisi data pribadi (dokumen pendukung anggota). Jangan memakai disk publik.
+     */
+    'private_disk_name' => env('MEDIA_PRIVATE_DISK', 'local'),
+
+    /*
      * The maximum file size of an item in bytes.
      * Adding a larger file will result in an exception.
      */

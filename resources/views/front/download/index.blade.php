@@ -38,7 +38,7 @@
                                 <p class="download-detail">{{ $media->human_readable_size }} · {{ $ext }}</p>
                             </div>
                         </div>
-                        <a href="{{ $media->getUrl() }}" class="btn-open" download="{{ $media->file_name }}">Download</a>
+                        <a href="{{ $media->getUrl() }}" class="btn-open" download="{{ \App\Support\UploadedMedia::displayName($media) }}">Download</a>
                     </article>
                 @empty
                     <p class="text-center text-muted py-5 mb-0" style="grid-column: 1 / -1;">

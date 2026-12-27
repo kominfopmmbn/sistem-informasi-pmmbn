@@ -35,6 +35,9 @@ Route::prefix('about')
             ->group(function (): void {
                 Route::get('/', [MemberActivationPageController::class, 'index'])
                     ->name('index');
+                Route::get('/{member_activation}/media/{media}', [MemberActivationPageController::class, 'showSupportingMedia'])
+                    ->middleware(['signed', 'throttle:60,1'])
+                    ->name('supporting-media.show');
                 Route::post('/', [MemberActivationPageController::class, 'store'])
                     ->middleware('throttle:30,1')
                     ->name('store');

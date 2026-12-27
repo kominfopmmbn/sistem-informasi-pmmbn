@@ -269,8 +269,8 @@
                                     <ul class="list-unstyled mb-0 mt-2">
                                         @foreach ($supportingMedia as $m)
                                             <li class="d-flex flex-wrap align-items-center gap-2 py-2">
-                                                <a href="{{ $m->getUrl() }}" target="_blank" rel="noopener noreferrer"
-                                                    class="text-break">{{ $m->file_name }}</a>
+                                                <a href="{{ URL::temporarySignedRoute('about.member-activation.supporting-media.show', now()->addMinutes(30), ['member_activation' => $memberActivation, 'media' => $m]) }}" target="_blank" rel="noopener noreferrer"
+                                                    class="text-break">{{ \App\Support\UploadedMedia::displayName($m) }}</a>
                                                 {{-- @can('members.update') --}}
                                                     <button type="submit" form="member-supporting-delete-{{ $m->getKey() }}"
                                                         class="btn btn-sm btn-outline-danger"

@@ -246,8 +246,8 @@
                 <ul class="list-unstyled mb-0 mt-2">
                     @foreach ($supportingMedia as $m)
                         <li class="d-flex flex-wrap align-items-center gap-2 py-2">
-                            <a href="{{ $m->getUrl() }}" target="_blank" rel="noopener noreferrer"
-                                class="text-break">{{ $m->file_name }}</a>
+                            <a href="{{ route('admin.member-activations.supporting-media.show', ['member_activation' => $member, 'media' => $m]) }}" target="_blank" rel="noopener noreferrer"
+                                class="text-break">{{ \App\Support\UploadedMedia::displayName($m) }}</a>
                             @can('members.update')
                                 <button type="submit" form="member-supporting-delete-{{ $m->getKey() }}"
                                     class="btn btn-sm btn-label-danger" onclick="return confirm('Hapus dokumen ini?');">

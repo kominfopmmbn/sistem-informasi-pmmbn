@@ -57,7 +57,7 @@
                             <td>
                                 @if ($mediaItem !== null)
                                     <a href="{{ $mediaItem->getUrl() }}" target="_blank" rel="noopener noreferrer"
-                                        class="text-body-secondary">{{ $mediaItem->file_name }}</a>
+                                        class="text-body-secondary">{{ \App\Support\UploadedMedia::displayName($mediaItem) }}</a>
                                 @else
                                     <span class="text-muted">—</span>
                                 @endif

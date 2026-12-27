@@ -245,7 +245,7 @@
                     @endphp
                     <li class="list-group-item d-flex align-items-center gap-4 px-6 py-3">
                         @if (str_starts_with((string) $m->mime_type, 'image/'))
-                            <img src="{{ $m->getUrl() }}" alt="" class="member-doc-thumb rounded flex-shrink-0"
+                            <img src="{{ route('admin.members.supporting-media.show', ['member' => $member, 'media' => $m]) }}" alt="" class="member-doc-thumb rounded flex-shrink-0"
                                 loading="lazy">
                         @else
                             <div class="avatar flex-shrink-0">
@@ -255,16 +255,16 @@
                             </div>
                         @endif
                         <div class="flex-grow-1 member-min-w-0">
-                            <a href="{{ $m->getUrl() }}" target="_blank" rel="noopener noreferrer"
-                                class="d-block text-heading text-truncate">{{ $m->file_name }}</a>
+                            <a href="{{ route('admin.members.supporting-media.show', ['member' => $member, 'media' => $m]) }}" target="_blank" rel="noopener noreferrer"
+                                class="d-block text-heading text-truncate">{{ \App\Support\UploadedMedia::displayName($m) }}</a>
                             <div class="small text-body-secondary">
                                 {{ strtoupper($m->extension) }} · {{ $m->human_readable_size }} ·
                                 diunggah {{ $m->created_at->translatedFormat('j M Y') }}
                             </div>
                         </div>
-                        <a href="{{ $m->getUrl() }}" target="_blank" rel="noopener noreferrer"
+                        <a href="{{ route('admin.members.supporting-media.show', ['member' => $member, 'media' => $m]) }}" target="_blank" rel="noopener noreferrer"
                             class="btn btn-sm btn-icon btn-text-secondary flex-shrink-0"
-                            title="Buka {{ $m->file_name }}" aria-label="Buka {{ $m->file_name }}">
+                            title="Buka {{ \App\Support\UploadedMedia::displayName($m) }}" aria-label="Buka {{ \App\Support\UploadedMedia::displayName($m) }}">
                             <i class="icon-base bx bx-link-external"></i>
                         </a>
                     </li>

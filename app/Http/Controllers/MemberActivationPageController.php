@@ -7,9 +7,10 @@ use App\Http\Requests\StoreMemberActivationRequest;
 use App\Models\City;
 use App\Models\Member;
 use App\Models\MemberActivation;
-use App\Models\Village;
 use App\Models\MemberActivationEmailOtpVerification;
+use App\Models\Village;
 use App\Notifications\MemberActivationEmailVerification;
+use App\Support\UploadedMedia;
 use App\Support\VerifiedActivationEmail;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\View;
 use Laravolt\Indonesia\Models\Province;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MemberActivationPageController extends Controller
 {
@@ -118,6 +121,19 @@ class MemberActivationPageController extends Controller
             'supportingDocsHasError',
             'memberActivation',
         ));
+    }
+
+    /** Dokumen milik pendaftaran yang ditolak, dibuka lewat URL bertanda tangan dari halaman aktivasi ulang. */
+    public function showSupportingMedia(MemberActivation $member_activation, Media $media): StreamedResponse
+    {
+        abort_unless(
+            $member_activation->currentStatus?->isRejected()
+                && $media->model()->is($member_activation)
+                && $media->collection_name === Member::SUPPORTING_DOCUMENTS_COLLECTION,
+            404,
+        );
+
+        return UploadedMedia::response($media);
     }
 
     public function store(StoreMemberActivationRequest $request): RedirectResponse

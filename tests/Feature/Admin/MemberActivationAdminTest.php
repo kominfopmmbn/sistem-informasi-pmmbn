@@ -11,12 +11,15 @@ use App\Models\MemberActivation;
 use App\Models\RegionalLeader;
 use App\Models\User;
 use App\Models\Village;
+use App\Support\UploadedMedia;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Laravolt\Indonesia\Models\City;
 use Laravolt\Indonesia\Models\Province;
 use Laravolt\Indonesia\Seeds\CitiesSeeder;
@@ -221,7 +224,7 @@ class MemberActivationAdminTest extends TestCase
             'address' => 'Jl. Kenanga No. 3, Surabaya',
         ]);
 
-        $member = \App\Models\Member::query()->where('member_activation_id', $activation->id)->firstOrFail();
+        $member = Member::query()->where('member_activation_id', $activation->id)->firstOrFail();
         $this->assertStringStartsWith('PW-01', $member->kta->number);
     }
 
@@ -412,5 +415,35 @@ class MemberActivationAdminTest extends TestCase
 
         $this->assertSoftDeleted($target);
         $this->assertNotSoftDeleted($other);
+    }
+
+    public function test_accept_moves_documents_and_removes_replaced_files(): void
+    {
+        Notification::fake();
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        $activation = MemberActivation::query()->create($this->completeActivationAttributes());
+        $member = Member::query()->create(['full_name' => 'Anggota Lama']);
+        $attach = fn ($model, string $name) => UploadedMedia::attach(
+            $model,
+            UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n".$name),
+            Member::SUPPORTING_DOCUMENTS_COLLECTION,
+        );
+        $oldPath = $attach($member, 'lama.pdf')->getPathRelativeToRoot();
+        $attach($activation, 'Baru Asli.pdf');
+
+        $this->patch(route('admin.member-activations.accept', $activation), ['member_id' => $member->id])
+            ->assertSessionHas('success');
+
+        $media = $member->fresh()->getMedia(Member::SUPPORTING_DOCUMENTS_COLLECTION);
+        $this->assertCount(1, $media);
+        $this->assertSame('Baru Asli.pdf', UploadedMedia::displayName($media->first()));
+        $this->assertSame('local', $media->first()->disk);
+        Storage::disk('local')->assertExists($media->first()->getPathRelativeToRoot());
+        Storage::disk('local')->assertMissing($oldPath);
+        $this->assertCount(1, Storage::disk('local')->allFiles());
     }
 }

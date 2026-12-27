@@ -85,4 +85,17 @@ class KtaShowTest extends TestCase
         $member->kta()->updateOrCreate([], ['number' => 'KHUSUS-9', 'is_manual' => true]);
         $this->assertSame($token, $kta->fresh()->public_token);
     }
+
+    public function test_card_can_be_downloaded_as_pdf(): void
+    {
+        config(['laravel-pdf.driver' => 'dompdf']);
+        $member = Member::query()->create(['full_name' => 'Unduh PDF']);
+        $kta = $member->kta()->create(['member_id' => $member->id]);
+
+        $response = $this->get(route('kta.show', ['ktaToken' => $kta->public_token]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+    }
 }
