@@ -25,7 +25,7 @@ class UpdateProgramRequest extends FormRequest
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'goals' => ['nullable', 'array'],
             'goals.*' => ['nullable', 'string', 'max:1000'],
-            'cover_photo' => ['nullable', 'image', 'max:'.$maxKb],
+            'cover_photo' => ['nullable', 'image', 'extensions:jpg,jpeg,png,gif,webp,bmp,avif', 'max:'.$maxKb],
             'remove_cover' => ['sometimes', 'boolean'],
             'gallery' => ['nullable', 'array', 'max:'.Program::GALLERY_MAX_PER_SUBMIT],
             'gallery.*' => Program::galleryItemRules(),

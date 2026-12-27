@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SanitizedHtml;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,7 @@ class Article extends Model implements HasMedia
     protected function casts(): array
     {
         return [
+            'content' => SanitizedHtml::class,
             'published_at' => 'datetime',
             'archived_at' => 'datetime',
             'is_draft' => 'boolean',

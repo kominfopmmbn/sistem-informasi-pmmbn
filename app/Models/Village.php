@@ -25,7 +25,7 @@ class Village extends BaseModel
             $meta = json_decode($meta, true);
         }
 
-        return is_array($meta) && isset($meta['pos']) && $meta['pos'] !== ''
+        return is_array($meta) && is_scalar($meta['pos'] ?? null) && $meta['pos'] !== ''
             ? (string) $meta['pos']
             : null;
     }

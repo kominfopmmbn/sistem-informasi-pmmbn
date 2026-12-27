@@ -35,11 +35,20 @@ Route::prefix('about')
             ->group(function (): void {
                 Route::get('/', [MemberActivationPageController::class, 'index'])
                     ->name('index');
+                Route::get('/{member_activation}/media/{media}', [MemberActivationPageController::class, 'showSupportingMedia'])
+                    ->middleware(['signed', 'throttle:60,1'])
+                    ->name('supporting-media.show');
+                Route::delete('/{member_activation}/media/{media}', [MemberActivationPageController::class, 'destroySupportingMedia'])
+                    ->middleware(['signed', 'throttle:60,1'])
+                    ->name('supporting-media.destroy');
                 Route::post('/', [MemberActivationPageController::class, 'store'])
+                    ->middleware('throttle:30,1')
                     ->name('store');
                 Route::post('/send-verification-email', [MemberActivationPageController::class, 'sendVerificationEmail'])
+                    ->middleware('throttle:activation-otp-send')
                     ->name('send-verification-email');
                 Route::post('/verify-email', [MemberActivationPageController::class, 'verifyEmail'])
+                    ->middleware('throttle:30,1')
                     ->name('verify-email');
             });
     });
@@ -55,7 +64,9 @@ Route::prefix('article')
         Route::get('/', fn () => redirect()->route('article.index', 'berita'))->name('all');
     });
 
-Route::get('/kta/{ktaNumber}', [KtaController::class, 'show'])->name('kta.show');
+Route::get('/kta/{ktaToken}', [KtaController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('kta.show');
 
 Route::prefix('program-unggulan')
     ->name('program-unggulan.')

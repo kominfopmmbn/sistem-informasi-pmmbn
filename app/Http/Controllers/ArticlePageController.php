@@ -19,7 +19,9 @@ class ArticlePageController extends Controller
             ->where('category_id', $selectedCategory->id)
             ->with(['media' => ArticleGrid::coverMediaConstraint()]);
 
-        if (($q = trim((string) $request->input('q'))) !== '') {
+        $q = $request->input('q');
+        $q = is_string($q) ? trim($q) : '';
+        if ($q !== '') {
             $articles->where('title', 'like', '%'.addcslashes($q, '%_\\').'%');
         }
 
@@ -35,7 +37,7 @@ class ArticlePageController extends Controller
 
         $articles = $articles
             ->orderBy('published_at', 'desc')
-            ->paginate($request->input('per_page', self::PER_TAB))
+            ->paginate(self::PER_TAB)
             ->withQueryString();
 
         $categories = Category::query()->orderBy('title', 'asc')->get();
@@ -49,7 +51,7 @@ class ArticlePageController extends Controller
             ? range((int) substr($bounds->last_at, 0, 4), (int) substr($bounds->first_at, 0, 4))
             : [];
 
-        return view('front.article.index', compact('selectedCategory', 'articles', 'categories', 'years'));
+        return view('front.article.index', compact('selectedCategory', 'articles', 'categories', 'years', 'q'));
     }
 
     public function show(string $slug)

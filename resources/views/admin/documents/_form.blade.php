@@ -29,7 +29,7 @@
             @if ($current !== null)
                 <p class="form-text mb-0">
                     Berkas saat ini:
-                    <a href="{{ $current->getUrl() }}" target="_blank" rel="noopener noreferrer">{{ $current->file_name }}</a>.
+                    <a href="{{ $current->getUrl() }}" target="_blank" rel="noopener noreferrer">{{ \App\Support\UploadedMedia::displayName($current) }}</a>.
                     Unggah berkas baru untuk menggantinya.
                 </p>
             @else

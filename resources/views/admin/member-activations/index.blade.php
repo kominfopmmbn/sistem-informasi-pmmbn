@@ -70,7 +70,7 @@
                             <td>
                                 <div class="d-flex flex-column gap-2">
                                     {!! $item->currentStatus?->status_badge ?? '—' !!}
-                                    @if ($item->currentStatus?->isAccepted())
+                                    @if ($item->currentStatus?->isAccepted() && $item->member)
                                         <a href="{{ route('admin.members.edit', ['member' => $item->member]) }}"
                                             class="btn btn-sm p-0m-0" title="Lihat Anggota">
                                             Master Anggota

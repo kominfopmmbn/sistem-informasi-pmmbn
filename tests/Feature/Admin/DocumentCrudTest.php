@@ -166,4 +166,26 @@ class DocumentCrudTest extends TestCase
 
         $this->assertSoftDeleted('documents', ['id' => $document->id]);
     }
+
+    public function test_store_rejects_html_extension(): void
+    {
+        $this->actingAsAdministrator();
+
+        $this->post(route('admin.documents.store'), [
+            'title' => 'Berbahaya',
+            'file' => UploadedFile::fake()->createWithContent('halaman.html', 'teks biasa'),
+        ])->assertSessionHasErrors(['file']);
+    }
+
+    public function test_destroy_removes_public_file(): void
+    {
+        $this->actingAsAdministrator();
+        $document = Document::query()->create(['title' => 'Berkas Publik']);
+        $path = $document->addMedia($this->fakePdf())->toMediaCollection(Document::FILE_COLLECTION)->getPathRelativeToRoot();
+        Storage::disk('public')->assertExists($path);
+
+        $this->delete(route('admin.documents.destroy', $document));
+
+        Storage::disk('public')->assertMissing($path);
+    }
 }

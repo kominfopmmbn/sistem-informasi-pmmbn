@@ -5,8 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
+use App\Support\PrivilegeGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -42,7 +46,7 @@ class UserController extends Controller
 
     public function create(): View
     {
-        $roles = Role::query()->where('guard_name', 'web')->orderBy('name')->get();
+        $roles = $this->assignableRoles();
 
         return view('admin.users.create', compact('roles'));
     }
@@ -59,8 +63,9 @@ class UserController extends Controller
 
     public function edit(User $user): View
     {
+        Gate::authorize('manage', $user);
         $user->load('roles');
-        $roles = Role::query()->where('guard_name', 'web')->orderBy('name')->get();
+        $roles = $this->assignableRoles($user);
 
         return view('admin.users.edit', compact('user', 'roles'));
     }
@@ -73,7 +78,17 @@ class UserController extends Controller
             $data['password'] = $request->validated('password');
         }
 
-        $user->update($data);
+        $user->fill($data);
+        if ($user->isDirty('password')) {
+            $user->setRememberToken(Str::random(60));
+        }
+        $user->save();
+
+        // Mengganti password sendiri tidak mengeluarkan sesi yang sedang dipakai.
+        if ($user->is($request->user())) {
+            auth()->setUser($user);
+        }
+
         $this->syncSingleRole($user, $request->validated('role_id'));
 
         return redirect()
@@ -89,11 +104,24 @@ class UserController extends Controller
                 ->with('error', 'Anda tidak dapat menghapus akun yang sedang digunakan.');
         }
 
+        Gate::authorize('manage', $user);
         $user->delete();
 
         return redirect()
             ->route('admin.users.index')
             ->with('success', 'Pengguna berhasil dihapus.');
+    }
+
+    /** Peran yang boleh diberikan pengguna saat ini, ditambah peran yang sudah melekat pada akun yang diedit. */
+    private function assignableRoles(?User $target = null): Collection
+    {
+        return Role::query()
+            ->with('permissions')
+            ->where('guard_name', 'web')
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Role $role) => $target?->hasRole($role) || PrivilegeGuard::canAssignRole(auth()->user(), $role))
+            ->values();
     }
 
     /** Satu user hanya satu peran; null menghapus semua peran. */

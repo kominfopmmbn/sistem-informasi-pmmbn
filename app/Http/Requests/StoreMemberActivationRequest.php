@@ -5,11 +5,12 @@ namespace App\Http\Requests;
 use App\Enums\Gender;
 use App\Models\Member;
 use App\Models\MemberActivation;
-use App\Models\MemberActivationEmailOtpVerification;
+use App\Support\VerifiedActivationEmail;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StoreMemberActivationRequest extends FormRequest
@@ -24,6 +25,12 @@ class StoreMemberActivationRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->merge(['email' => VerifiedActivationEmail::normalize($this->input('email'))]);
+
+        if (is_string($this->input('full_name'))) {
+            $this->merge(['full_name' => Str::squish($this->input('full_name'))]);
+        }
+
         $this->choseOther = $this->input('college_id') === 'other';
 
         if ($this->choseOther) {
@@ -37,36 +44,28 @@ class StoreMemberActivationRequest extends FormRequest
 
     public function rules(): array
     {
-        // Identitas pendaftaran adalah email (store memakai updateOrCreate berbasis email),
-        // jadi baris milik email ini diabaikan agar pendaftar boleh submit ulang/memperbarui datanya.
-        $existingActivationId = MemberActivation::query()
-            ->where('email', (string) $this->input('email'))
-            ->value('id');
+        // Keberadaan NIM/email hanya diungkap ke pemilik email yang sudah terverifikasi.
+        $emailVerified = VerifiedActivationEmail::matches($this->session(), $this->input('email'));
 
         return [
+            // NIM pada pengajuan lain tidak diperiksa: klaim yang belum diverifikasi tidak boleh mengunci NIM.
+            // Bentrokan antar pengajuan ditampilkan ke admin saat meninjau.
             'nim' => [
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('member_activations', 'nim')->ignore($existingActivationId),
-                Rule::unique('members', 'nim'),
+                ...($emailVerified ? [Rule::unique('members', 'nim')] : []),
             ],
             'full_name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
-                'email:rfc',
-                'max:255',
-                Rule::unique('member_activations', 'email')->ignore($existingActivationId),
-                Rule::unique('members', 'email'),
-                function ($attribute, $value, $fail) {
-                    $memberActivationEmailOtpVerification = MemberActivationEmailOtpVerification::query()
-                        ->where('email', $value)
-                        ->whereNotNull('verified_at')
-                        ->first();
-                    if (! $memberActivationEmailOtpVerification) {
+                ...VerifiedActivationEmail::formatRules(),
+                function ($attribute, $value, $fail) use ($emailVerified) {
+                    if (! $emailVerified) {
                         $fail('Email belum diverifikasi. Silakan lakukan verifikasi email terlebih dahulu.');
                     }
                 },
+                ...($emailVerified ? [Rule::unique('members', 'email')] : []),
             ],
             'place_of_birth_code' => ['required', 'string', 'size:4', 'exists:cities,code'],
             'date_of_birth' => ['required', 'date'],
@@ -107,10 +106,14 @@ class StoreMemberActivationRequest extends FormRequest
     {
         $validator->after(function (Validator $v): void {
             $uploadCount = $this->supportingDocumentsUploadCount();
-            if ($uploadCount > Member::SUPPORTING_DOCUMENTS_MAX_TOTAL) {
+            $existing = $uploadCount > 0 && VerifiedActivationEmail::matches($this->session(), $this->input('email'))
+                ? (MemberActivation::query()->where('email', $this->input('email'))->first()
+                    ?->getMedia(Member::SUPPORTING_DOCUMENTS_COLLECTION)->count() ?? 0)
+                : 0;
+            if ($existing + $uploadCount > Member::SUPPORTING_DOCUMENTS_MAX_TOTAL) {
                 $v->errors()->add(
                     'supporting_documents',
-                    'Jumlah dokumen pendukung tidak boleh lebih dari '.Member::SUPPORTING_DOCUMENTS_MAX_TOTAL.'.',
+                    'Jumlah dokumen pendukung tidak boleh lebih dari '.Member::SUPPORTING_DOCUMENTS_MAX_TOTAL.' (termasuk yang sudah diunggah).',
                 );
             }
         });

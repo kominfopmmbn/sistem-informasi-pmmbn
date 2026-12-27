@@ -3,6 +3,7 @@
         'role_id',
         isset($user) ? $user->roles->first()?->id : null
     );
+    $canChangeCredentials = ! isset($user) || auth()->user()->can('changeCredentials', $user);
 @endphp
 
 <div class="row g-6">
@@ -17,11 +18,15 @@
     <div class="col-12 col-md-6">
         <label class="form-label" for="user_email">Email</label>
         <input type="email" name="email" id="user_email" class="form-control @error('email') is-invalid @enderror"
-            value="{{ old('email', $user->email ?? '') }}" required maxlength="255" autocomplete="email">
+            value="{{ old('email', $user->email ?? '') }}" required maxlength="255" autocomplete="email" @readonly(! $canChangeCredentials)>
+        @if (! $canChangeCredentials)
+            <div class="form-text">Email dan password tidak dapat diubah karena hak pengguna ini lebih tinggi dari hak Anda.</div>
+        @endif
         @error('email')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
+    @if ($canChangeCredentials)
     <div class="col-12 col-md-6 form-password-toggle">
         <label class="form-label" for="user_password">Password @if (isset($user))<span class="text-body-secondary fw-normal">(kosongkan bila tidak diubah)</span>@endif</label>
         <div class="input-group input-group-merge @error('password') has-validation @enderror">
@@ -42,6 +47,7 @@
             <span class="input-group-text cursor-pointer"><i class="icon-base bx bx-hide"></i></span>
         </div>
     </div>
+    @endif
     <div class="col-12">
         <label class="form-label" for="user_role_id">Peran</label>
         <div class="select2-primary">

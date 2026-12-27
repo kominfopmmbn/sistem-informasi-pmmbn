@@ -110,6 +110,12 @@ class CityController extends Controller
                 ->with('error', 'Kota/kabupaten tidak dapat dihapus karena masih memiliki kecamatan.');
         }
 
+        if (RegionCode::cityInUse((string) $city->code)) {
+            return redirect()
+                ->route('admin.cities.index')
+                ->with('error', 'Kota/kabupaten tidak dapat dihapus karena masih dipakai data anggota, pemohon, atau perguruan tinggi.');
+        }
+
         $city->delete();
 
         return redirect()

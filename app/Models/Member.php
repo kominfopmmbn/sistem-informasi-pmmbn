@@ -106,6 +106,7 @@ class Member extends Model implements HasMedia
             'file',
             'max:'.$maxKb,
             'mimes:'.self::supportingDocumentMimeList(),
+            'extensions:'.self::supportingDocumentMimeList(),
         ];
     }
 
@@ -137,7 +138,9 @@ class Member extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection(self::SUPPORTING_DOCUMENTS_COLLECTION);
+        // Data pribadi: disk privat, hanya dibuka lewat route yang mengecek hak akses.
+        $this->addMediaCollection(self::SUPPORTING_DOCUMENTS_COLLECTION)
+            ->useDisk(config('media-library.private_disk_name'));
     }
 
     public function placeOfBirthCity(): BelongsTo

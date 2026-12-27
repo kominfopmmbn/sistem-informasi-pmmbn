@@ -15,6 +15,7 @@
         "spatie/laravel-medialibrary": "^11.22",
         "spatie/laravel-pdf": "^2.8",
         "spatie/laravel-permission": "^7.3",
+        "symfony/html-sanitizer": "^8.2",
         "wildside/userstamps": "^4.0",
         "yajra/laravel-datatables-oracle": "^13.0"
     },

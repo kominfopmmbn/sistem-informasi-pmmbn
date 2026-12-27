@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\VillageMeta;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreVillageRequest extends FormRequest
@@ -16,7 +17,7 @@ class StoreVillageRequest extends FormRequest
         return [
             'district_code' => ['required', 'string', 'size:6', 'exists:districts,code'],
             'name' => ['required', 'string', 'max:255'],
-            'meta' => ['nullable', 'json'],
+            'meta' => ['nullable', 'bail', 'json', new VillageMeta],
         ];
     }
 

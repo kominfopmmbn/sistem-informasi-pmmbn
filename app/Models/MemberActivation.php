@@ -41,7 +41,8 @@ class MemberActivation extends Model implements HasMedia
      */
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection(Member::SUPPORTING_DOCUMENTS_COLLECTION);
+        $this->addMediaCollection(Member::SUPPORTING_DOCUMENTS_COLLECTION)
+            ->useDisk(config('media-library.private_disk_name'));
     }
 
     protected function casts(): array

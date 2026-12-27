@@ -9,6 +9,19 @@
         <p class="mb-0">Alasan ditolak: {{ $member->currentStatus?->notes }}</p>
     </div>
 @endif
+@if ($sameNimActivations->isNotEmpty())
+    <div class="alert alert-warning">
+        <p class="mb-1">NIM ini juga dipakai pengajuan lain. Pastikan pemiliknya sebelum menerima:</p>
+        <ul class="mb-0">
+            @foreach ($sameNimActivations as $other)
+                <li>
+                    <a href="{{ route('admin.member-activations.edit', $other) }}">{{ $other->full_name }} ({{ $other->email }})</a>
+                    {!! $other->currentStatus?->status_badge !!}
+                </li>
+            @endforeach
+        </ul>
+    </div>
+@endif
     <div class="card mb-6">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Ubah Aktivasi Anggota</h5>
@@ -84,6 +97,7 @@
             onsubmit="return confirm('Terima Anggota Ini?');">
             @csrf
             @method('PATCH')
+            <input type="hidden" name="status_log_id" value="{{ $member->currentStatus?->id }}">
             <div class="card">
                 <div class="card-datatable text-nowrap table-responsive">
                     <table class="datatables-basic table table-bordered table-responsive">
@@ -122,6 +136,7 @@
                     <form action="{{ route('admin.member-activations.reject', ['member_activation' => $member]) }}" method="post" onsubmit="return confirm('Tolak Aktivasi Anggota Ini?');" id="rejectForm">
                         @csrf
                         @method('PATCH')
+                        <input type="hidden" name="status_log_id" value="{{ $member->currentStatus?->id }}">
                         <div class="form-group">
                             <label for="notes">Alasan ditolak</label>
                             <textarea name="notes" class="form-control" placeholder="Alasan ditolak"></textarea>

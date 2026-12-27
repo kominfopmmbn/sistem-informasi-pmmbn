@@ -18,8 +18,9 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VillageController;
 use Illuminate\Support\Facades\Route;
 
+// auth.session: sesi & remember-me lama gugur setelah password diganti. Wajib di semua halaman admin.
 Route::group([
-    'middleware' => 'auth',
+    'middleware' => ['auth', 'auth.session'],
     'as' => 'dashboard.',
 ], function (): void {
     Route::get('/', [DashboardController::class, 'index'])->name('index');
@@ -33,13 +34,13 @@ Route::group([
         ->middleware('guest');
     Route::post('/login', [AuthController::class, 'loginPost'])
         ->name('loginPost')
-        ->middleware('guest');
+        ->middleware(['guest', 'throttle:admin-login']);
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout')
         ->middleware('auth');
 });
 
-Route::middleware(['auth'])->group(function (): void {
+Route::middleware(['auth', 'auth.session'])->group(function (): void {
     Route::resource('users', UserController::class)
         ->except(['show'])
         ->middlewareFor('index', 'permission:users.view')
@@ -99,9 +100,17 @@ Route::middleware(['auth'])->group(function (): void {
         ->middlewareFor(['edit', 'update'], 'permission:member-activations.update')
         ->middlewareFor('destroy', 'permission:member-activations.delete');
 
+    Route::get('member-activations/{member_activation}/media/{media}', [MemberActivationController::class, 'showSupportingMedia'])
+        ->middleware('permission:member-activations.view|member-activations.update')
+        ->name('member-activations.supporting-media.show');
+
     Route::delete('member-activations/{member_activation}/media/{media}', [MemberActivationController::class, 'destroySupportingMedia'])
         ->middleware('permission:member-activations.update')
         ->name('member-activations.supporting-media.destroy');
+
+    Route::get('members/{member}/media/{media}', [MemberController::class, 'showSupportingMedia'])
+        ->middleware('permission:members.view|members.update')
+        ->name('members.supporting-media.show');
 
     Route::delete('members/{member}/media/{media}', [MemberController::class, 'destroySupportingMedia'])
         ->middleware('permission:members.update')
