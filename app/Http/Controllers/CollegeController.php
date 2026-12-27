@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCollegeRequest;
 use App\Http\Requests\UpdateCollegeRequest;
 use App\Models\College;
+use App\Models\RegionalLeader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -38,7 +39,7 @@ class CollegeController extends Controller
         }
 
         $query = College::query()
-            ->with(['province', 'city'])
+            ->with(['province', 'city', 'regionalLeader'])
             ->orderBy('name');
 
         if ($q !== '') {
@@ -81,7 +82,9 @@ class CollegeController extends Controller
     {
         $provinces = Province::query()->orderBy('name')->get();
 
-        return view('admin.colleges.create', compact('provinces'));
+        $regionalLeaders = RegionalLeader::query()->orderBy('name')->get();
+
+        return view('admin.colleges.create', compact('provinces', 'regionalLeaders'));
     }
 
     public function store(StoreCollegeRequest $request): RedirectResponse
@@ -98,7 +101,9 @@ class CollegeController extends Controller
         $college->load(['province', 'city']);
         $provinces = Province::query()->orderBy('name')->get();
 
-        return view('admin.colleges.edit', compact('college', 'provinces'));
+        $regionalLeaders = RegionalLeader::query()->orderBy('name')->get();
+
+        return view('admin.colleges.edit', compact('college', 'provinces', 'regionalLeaders'));
     }
 
     public function update(UpdateCollegeRequest $request, College $college): RedirectResponse

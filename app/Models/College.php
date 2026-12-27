@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Laravolt\Indonesia\Models\City;
 use Laravolt\Indonesia\Models\Province;
 
-#[Fillable(['name', 'province_code', 'city_code', 'lat', 'long'])]
+#[Fillable(['name', 'province_code', 'city_code', 'regional_leader_id', 'lat', 'long'])]
 class College extends Model
 {
     /**
@@ -42,6 +42,11 @@ class College extends Model
     public function city(): BelongsTo
     {
         return $this->belongsTo(City::class, 'city_code', 'code');
+    }
+
+    public function regionalLeader(): BelongsTo
+    {
+        return $this->belongsTo(RegionalLeader::class);
     }
 
     public function members(): HasMany

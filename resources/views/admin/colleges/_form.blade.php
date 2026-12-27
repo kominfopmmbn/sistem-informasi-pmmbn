@@ -2,6 +2,7 @@
     /** @var \Illuminate\Support\Collection<int, \Laravolt\Indonesia\Models\Province> $provinces */
     $provinceCode = old('province_code', isset($college) ? $college->province_code : '');
     $cityCode = old('city_code', isset($college) ? $college->city_code : '');
+    $regionalLeaderId = old('regional_leader_id', isset($college) ? $college->regional_leader_id : '');
     $cityName = '';
     if (isset($college) && $college->relationLoaded('city') && $college->city !== null) {
         $cityName = $college->city->name;
@@ -63,6 +64,24 @@
             Pilih provinsi terlebih dahulu untuk memilih kota/kabupaten.
         </p>
         @error('city_code')
+            <div class="invalid-feedback d-block">{{ $message }}</div>
+        @enderror
+    </div>
+    <div class="col-12">
+        <label class="form-label" for="college_regional_leader_id">Pimpinan wilayah</label>
+        <div class="select2-primary @error('regional_leader_id') is-invalid @enderror">
+            <div class="position-relative w-100">
+                <select name="regional_leader_id" id="college_regional_leader_id"
+                    class="select2 form-select @error('regional_leader_id') is-invalid @enderror" required
+                    data-placeholder="Pilih pimpinan wilayah">
+                    <option value=""></option>
+                    @foreach ($regionalLeaders as $rl)
+                        <option value="{{ $rl->id }}" @selected((string) $regionalLeaderId === (string) $rl->id)>{{ $rl->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        @error('regional_leader_id')
             <div class="invalid-feedback d-block">{{ $message }}</div>
         @enderror
     </div>

@@ -36,6 +36,15 @@ $(function () {
     width: '100%'
   });
 
+  const $regionalLeader = $('#college_regional_leader_id');
+  $regionalLeader.wrap('<div class="position-relative"></div>');
+  $regionalLeader.select2({
+    placeholder: $regionalLeader.data('placeholder') || 'Pilih pimpinan wilayah',
+    allowClear: false,
+    dropdownParent: $regionalLeader.parent(),
+    width: '100%'
+  });
+
   function destroyCity() {
     if ($city.data('select2')) {
       $city.select2('destroy');
