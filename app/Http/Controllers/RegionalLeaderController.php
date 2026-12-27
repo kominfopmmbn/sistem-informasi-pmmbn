@@ -20,7 +20,7 @@ class RegionalLeaderController extends Controller
 
         $q = isset($filters['q']) ? trim($filters['q']) : '';
 
-        $query = RegionalLeader::query()->orderBy('name');
+        $query = RegionalLeader::query()->withCount('colleges')->orderBy('name');
 
         if ($q !== '') {
             $like = '%'.addcslashes($q, '%_\\').'%';

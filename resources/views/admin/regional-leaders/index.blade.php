@@ -36,6 +36,7 @@
                         <th>No</th>
                         <th>Kode</th>
                         <th>Nama</th>
+                        <th>Kampus</th>
                         <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
@@ -45,7 +46,12 @@
                             <td>{{ $regionalLeaders->firstItem() + $loop->index }}</td>
                             <td><span class="fw-medium">{{ $item->code }}</span></td>
                             <td>{{ $item->name }}</td>
+                            <td>{{ $item->colleges_count > 0 ? $item->colleges_count.' kampus' : 'Belum ada kampus' }}</td>
                             <td class="text-end">
+                                @if (auth()->user()->can('regional-leaders.update') && auth()->user()->can('colleges.update'))
+                                    <a href="{{ route('admin.regional-leaders.colleges.edit', $item) }}"
+                                        class="btn btn-sm btn-label-primary me-1">Kelola kampus</a>
+                                @endif
                                 @can('regional-leaders.update')
                                     <a href="{{ route('admin.regional-leaders.edit', $item) }}"
                                         class="btn btn-sm btn-icon btn-text-secondary" title="Edit">
@@ -66,7 +72,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center text-muted py-5">
+                            <td colspan="5" class="text-center text-muted py-5">
                                 Belum ada pimpinan wilayah.
                             </td>
                         </tr>

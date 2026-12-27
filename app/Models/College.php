@@ -23,12 +23,15 @@ class College extends Model
 
     protected static function booted(): void
     {
-        $forget = function () {
-            Cache::forget(self::HOME_COLLEGES_CACHE_KEY);
-            Cache::forget(MemberStatistics::CACHE_KEY);
-        };
-        static::saved($forget);   // created + updated
-        static::deleted($forget); // hard delete
+        static::saved(fn () => self::forgetCaches());   // created + updated
+        static::deleted(fn () => self::forgetCaches()); // hard delete
+    }
+
+    /** Panggil manual setelah bulk update/delete, karena event model tidak terpicu. */
+    public static function forgetCaches(): void
+    {
+        Cache::forget(self::HOME_COLLEGES_CACHE_KEY);
+        Cache::forget(MemberStatistics::CACHE_KEY);
     }
 
     protected function casts(): array
