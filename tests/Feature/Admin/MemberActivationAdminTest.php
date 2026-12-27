@@ -71,17 +71,18 @@ class MemberActivationAdminTest extends TestCase
             ->firstOrFail();
         $village = $this->sampleVillage($city);
 
+        $regionalLeader = RegionalLeader::query()->create([
+            'code' => 'PW-01',
+            'name' => 'Pimpinan Wilayah Tes',
+        ]);
+
         $college = College::query()->create([
             'name' => 'Universitas Aktivasi Tes',
             'province_code' => $province->code,
             'city_code' => $city->code,
             'lat' => -6.3612,
             'long' => 106.8268,
-        ]);
-
-        $regionalLeader = RegionalLeader::query()->create([
-            'code' => 'PW-01',
-            'name' => 'Pimpinan Wilayah Tes',
+            'regional_leader_id' => $regionalLeader->id,
         ]);
 
         return array_merge([
@@ -95,7 +96,6 @@ class MemberActivationAdminTest extends TestCase
             'address' => 'Jl. Kenanga No. 3, Surabaya',
             'village_code' => $village->code,
             'college_id' => $college->id,
-            'regional_leader_id' => $regionalLeader->id,
         ], $overrides);
     }
 
@@ -130,6 +130,29 @@ class MemberActivationAdminTest extends TestCase
         $this->get(route('admin.member-activations.edit', ['member_activation' => $activation]))
             ->assertOk()
             ->assertSee('Universitas Aktivasi Tes', false);
+    }
+
+    public function test_update_activation_without_college_is_allowed(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        $activation = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create(['email' => 'tanpa-kampus@example.test'])
+        );
+
+        $this->put(route('admin.member-activations.update', ['member_activation' => $activation]), [
+            'full_name' => 'Calon Tanpa Kampus',
+        ])
+            ->assertSessionDoesntHaveErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('member_activations', [
+            'id' => $activation->id,
+            'full_name' => 'Calon Tanpa Kampus',
+        ]);
     }
 
     public function test_edit_page_shows_status_verification_history(): void
@@ -197,6 +220,9 @@ class MemberActivationAdminTest extends TestCase
             'email' => 'calon@example.test',
             'address' => 'Jl. Kenanga No. 3, Surabaya',
         ]);
+
+        $member = \App\Models\Member::query()->where('member_activation_id', $activation->id)->firstOrFail();
+        $this->assertStringStartsWith('PW-01', $member->kta->number);
     }
 
     public function test_accept_invalidates_member_count_cache(): void
@@ -250,7 +276,7 @@ class MemberActivationAdminTest extends TestCase
         ]);
     }
 
-    public function test_accept_blocked_when_member_activation_incomplete(): void
+    public function test_accept_blocked_when_college_has_no_regional_leader(): void
     {
         Notification::fake();
 
@@ -259,17 +285,40 @@ class MemberActivationAdminTest extends TestCase
         $user->assignRole('Administrator');
         $this->actingAs($user);
 
-        // Lengkap kecuali Pimpinan wilayah (regional_leader_id) → "Terima" harus diblokir.
         $activation = MemberActivation::withoutEvents(
-            fn () => MemberActivation::query()->create(
-                $this->completeActivationAttributes(['regional_leader_id' => null])
-            )
+            fn () => MemberActivation::query()->create($this->completeActivationAttributes())
         );
+        $activation->college->update(['regional_leader_id' => null]);
 
         $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
-            ->assertSessionHasErrors(['regional_leader_id']);
+            ->assertSessionHasErrors(['college_id']);
 
-        // Tidak ada Member (dan KTA) yang dibuat dari aktivasi yang belum lengkap.
+        $this->assertSame(
+            'Perguruan tinggi belum punya Pimpinan wilayah — atur di data perguruan tinggi.',
+            session('errors')->first('college_id')
+        );
+        $this->assertDatabaseMissing('members', [
+            'member_activation_id' => $activation->id,
+        ]);
+    }
+
+    public function test_accept_blocked_when_college_regional_leader_soft_deleted(): void
+    {
+        Notification::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('Administrator');
+        $this->actingAs($user);
+
+        $activation = MemberActivation::withoutEvents(
+            fn () => MemberActivation::query()->create($this->completeActivationAttributes())
+        );
+        $activation->college->regionalLeader->delete();
+
+        $this->patch(route('admin.member-activations.accept', ['member_activation' => $activation]))
+            ->assertSessionHasErrors(['college_id']);
+
         $this->assertDatabaseMissing('members', [
             'member_activation_id' => $activation->id,
         ]);

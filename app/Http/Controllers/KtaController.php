@@ -16,7 +16,7 @@ class KtaController extends Controller
     public function show(string $ktaNumber, Request $request)
     {
         $kta = Kta::query()
-            ->with(['member.regionalLeader', 'member.village.district.city.province'])
+            ->with(['member.college.regionalLeader', 'member.village.district.city.province'])
             ->where('number', $ktaNumber)
             ->first();
         if(!$kta) {
@@ -25,8 +25,8 @@ class KtaController extends Controller
 
         $member = $kta->member;
 
-        // Pimpinan Daerah dulu; kalau belum diisi, jatuh ke provinsi domisili.
-        $regionName = $member->regionalLeader?->name
+        // PW perguruan tinggi dulu; kalau belum diisi, jatuh ke provinsi domisili.
+        $regionName = $member->college?->regionalLeader?->name
             ?? $member->village?->district?->city?->province?->name;
 
         $bgKta = public_path('kta/BG-KTA.png');

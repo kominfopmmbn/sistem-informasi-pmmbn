@@ -7,7 +7,6 @@ use App\Models\College;
 use App\Models\District;
 use App\Models\Kta;
 use App\Models\Member;
-use App\Models\RegionalLeader;
 use App\Models\User;
 use App\Models\Village;
 use Database\Seeders\PermissionSeeder;
@@ -263,6 +262,7 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Tanpa Provinsi',
+            'college_id' => $this->sampleCollege()->id,
             'place_of_birth_code' => $city->code,
         ])->assertRedirect(route('admin.members.index'))
             ->assertSessionHas('success');
@@ -279,6 +279,7 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Kota Tak Dikenal',
+            'college_id' => $this->sampleCollege()->id,
             'place_of_birth_code' => '9999',
         ])->assertSessionHasErrors(['place_of_birth_code']);
     }
@@ -290,6 +291,7 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Punya Desa',
+            'college_id' => $this->sampleCollege()->id,
             'village_code' => $village->code,
         ])->assertRedirect(route('admin.members.index'))
             ->assertSessionHas('success');
@@ -306,38 +308,28 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Desa Tak Dikenal',
+            'college_id' => $this->sampleCollege()->id,
             'village_code' => '9999999999',
         ])->assertSessionHasErrors(['village_code']);
     }
 
-    public function test_store_persists_regional_leader_id(): void
+    public function test_store_requires_college_and_full_name(): void
     {
         $this->actingAsAdministrator();
-        $regionalLeader = RegionalLeader::query()->create([
-            'code' => 'PW-01',
-            'name' => 'Pimpinan Wilayah Tes',
-        ]);
 
-        $this->post(route('admin.members.store'), [
-            'full_name' => 'Punya Pimpinan',
-            'regional_leader_id' => $regionalLeader->id,
-        ])->assertRedirect(route('admin.members.index'))
-            ->assertSessionHas('success');
-
-        $this->assertDatabaseHas('members', [
-            'full_name' => 'Punya Pimpinan',
-            'regional_leader_id' => $regionalLeader->id,
-        ]);
+        $this->post(route('admin.members.store'), [])
+            ->assertSessionHasErrors(['college_id', 'full_name']);
     }
 
-    public function test_store_rejects_unknown_regional_leader_id(): void
+    public function test_update_requires_college_and_full_name(): void
     {
         $this->actingAsAdministrator();
+        $member = Member::query()->create(['full_name' => 'Lama']);
 
-        $this->post(route('admin.members.store'), [
-            'full_name' => 'Pimpinan Tak Dikenal',
-            'regional_leader_id' => 999999,
-        ])->assertSessionHasErrors(['regional_leader_id']);
+        $this->put(route('admin.members.update', $member), [
+            'college_id' => '',
+            'full_name' => '',
+        ])->assertSessionHasErrors(['college_id', 'full_name']);
     }
 
     public function test_destroy_soft_deletes_member(): void
@@ -364,6 +356,7 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Pak Lampiran',
+            'college_id' => $this->sampleCollege()->id,
             'supporting_documents' => [$pdfA, $pdfB],
         ])->assertRedirect(route('admin.members.index'))
             ->assertSessionHas('success');
@@ -381,6 +374,7 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Tes Mime',
+            'college_id' => $this->sampleCollege()->id,
             'supporting_documents' => [$bad],
         ])->assertSessionHasErrors(['supporting_documents.0']);
     }
@@ -423,6 +417,7 @@ class MemberCrudTest extends TestCase
         $this->from(route('admin.members.edit', $member))
             ->put(route('admin.members.update', $member), [
                 'full_name' => 'Sudah Penuh',
+                'college_id' => $this->sampleCollege()->id,
                 'supporting_documents' => [$extra],
             ])
             ->assertSessionHasErrors(['supporting_documents']);
@@ -434,6 +429,7 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Anggota Khusus',
+            'college_id' => $this->sampleCollege()->id,
             'is_special' => 1,
             'kta_number' => 'KHUSUS-001',
         ])->assertRedirect(route('admin.members.index'));
@@ -455,6 +451,7 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Anggota Biasa',
+            'college_id' => $this->sampleCollege()->id,
             'kta_number' => 'TIDAK-DIPAKAI',
         ])->assertRedirect(route('admin.members.index'));
 
@@ -467,6 +464,7 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Anggota Khusus',
+            'college_id' => $this->sampleCollege()->id,
             'is_special' => 1,
             'kta_number' => '',
         ])->assertSessionHasErrors(['kta_number']);
@@ -480,6 +478,7 @@ class MemberCrudTest extends TestCase
 
         $this->post(route('admin.members.store'), [
             'full_name' => 'Peniru',
+            'college_id' => $this->sampleCollege()->id,
             'is_special' => 1,
             'kta_number' => 'DUP-1',
         ])->assertSessionHasErrors(['kta_number']);
@@ -492,6 +491,7 @@ class MemberCrudTest extends TestCase
 
         $this->put(route('admin.members.update', $member), [
             'full_name' => 'Belum Ber KTA',
+            'college_id' => $this->sampleCollege()->id,
             'is_special' => 1,
             'kta_number' => 'KHUSUS-002',
         ])->assertRedirect(route('admin.members.index'));
@@ -509,6 +509,7 @@ class MemberCrudTest extends TestCase
 
         $this->put(route('admin.members.update', $member), [
             'full_name' => 'Anggota Khusus',
+            'college_id' => $this->sampleCollege()->id,
             'is_special' => 1,
             'kta_number' => 'KHUSUS-004',
         ])->assertRedirect(route('admin.members.index'));
@@ -528,6 +529,7 @@ class MemberCrudTest extends TestCase
 
         $this->put(route('admin.members.update', $member), [
             'full_name' => 'Anggota Reguler',
+            'college_id' => $this->sampleCollege()->id,
             'is_special' => 1,
             'kta_number' => 'COBA-UBAH',
         ])->assertRedirect(route('admin.members.index'));

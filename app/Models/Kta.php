@@ -46,8 +46,8 @@ class Kta extends Model
 
     public function generateNumber(self $model): string
     {
-        // ponytail: fallback '00' jika member belum punya regional leader (kolom nullable)
-        $regionalLeaderCode = $model->member?->regionalLeader?->code ?? '00';
+        // PW diambil dari perguruan tinggi anggota; fallback '00' bila kampus belum punya PW.
+        $regionalLeaderCode = $model->member?->college?->regionalLeader?->code ?? '00';
         $year = date('y');
         return $regionalLeaderCode . $year . str_pad($model->order_number, 4, '0', STR_PAD_LEFT);
     }

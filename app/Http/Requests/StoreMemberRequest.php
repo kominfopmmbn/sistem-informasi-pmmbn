@@ -21,7 +21,6 @@ class StoreMemberRequest extends FormRequest
             'place_of_birth_code' => $this->filled('place_of_birth_code') ? $this->input('place_of_birth_code') : null,
             'village_code' => $this->filled('village_code') ? $this->input('village_code') : null,
             'college_id' => $this->filled('college_id') ? $this->input('college_id') : null,
-            'regional_leader_id' => $this->filled('regional_leader_id') ? $this->input('regional_leader_id') : null,
             'date_of_birth' => $this->filled('date_of_birth') ? $this->input('date_of_birth') : null,
         ]);
     }
@@ -35,7 +34,7 @@ class StoreMemberRequest extends FormRequest
     {
         return [
             'nim' => ['nullable', 'string', 'max:255', 'unique:members,nim'],
-            'full_name' => ['nullable', 'string', 'max:255'],
+            'full_name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email:rfc', 'max:255', 'unique:members,email'],
             'place_of_birth_code' => ['nullable', 'string', 'size:4', 'exists:cities,code'],
             'date_of_birth' => ['nullable', 'date'],
@@ -43,8 +42,7 @@ class StoreMemberRequest extends FormRequest
             'phone_number' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
             'village_code' => ['nullable', 'string', 'size:10', 'exists:villages,code'],
-            'college_id' => ['nullable', 'integer', 'exists:colleges,id'],
-            'regional_leader_id' => ['nullable', 'integer', 'exists:regional_leaders,id'],
+            'college_id' => ['required', 'integer', 'exists:colleges,id'],
             'is_special' => ['nullable', 'boolean'],
             // Nomor KTA hanya dipakai bila checkbox "Anggota khusus" dicentang.
             'kta_number' => ['exclude_unless:is_special,1', 'required', 'string', 'max:255', Rule::unique('kta', 'number')],

@@ -22,7 +22,6 @@ class UpdateMemberRequest extends FormRequest
             'place_of_birth_code' => $this->filled('place_of_birth_code') ? $this->input('place_of_birth_code') : null,
             'village_code' => $this->filled('village_code') ? $this->input('village_code') : null,
             'college_id' => $this->filled('college_id') ? $this->input('college_id') : null,
-            'regional_leader_id' => $this->filled('regional_leader_id') ? $this->input('regional_leader_id') : null,
             'date_of_birth' => $this->filled('date_of_birth') ? $this->input('date_of_birth') : null,
         ]);
     }
@@ -44,7 +43,7 @@ class UpdateMemberRequest extends FormRequest
                 'max:255',
                 Rule::unique($table, 'nim')->ignore($record->getKey()),
             ],
-            'full_name' => ['nullable', 'string', 'max:255'],
+            'full_name' => ['required', 'string', 'max:255'],
             'email' => [
                 'nullable',
                 'email:rfc',
@@ -57,8 +56,7 @@ class UpdateMemberRequest extends FormRequest
             'phone_number' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
             'village_code' => ['nullable', 'string', 'size:10', 'exists:villages,code'],
-            'college_id' => ['nullable', 'integer', 'exists:colleges,id'],
-            'regional_leader_id' => ['nullable', 'integer', 'exists:regional_leaders,id'],
+            'college_id' => [Rule::requiredIf($this->routeIs('admin.members.*')), 'nullable', 'integer', 'exists:colleges,id'],
             'is_special' => ['nullable', 'boolean'],
             // Nomor KTA hanya dipakai bila checkbox "Anggota khusus" dicentang.
             'kta_number' => [

@@ -76,7 +76,7 @@ class MemberController extends Controller
             'village.district.city.province',
             'college.city',
             'college.province',
-            'regionalLeader',
+            'college.regionalLeader',
             'kta',
             'media' => fn ($q) => $q->where('collection_name', Member::SUPPORTING_DOCUMENTS_COLLECTION),
         ]);

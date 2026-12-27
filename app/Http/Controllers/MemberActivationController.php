@@ -166,7 +166,7 @@ class MemberActivationController extends Controller
         $completeness = Validator::make(
             $member_activation->only([
                 'nim', 'full_name', 'email', 'place_of_birth_code', 'date_of_birth',
-                'gender_id', 'phone_number', 'address', 'village_code', 'college_id', 'regional_leader_id',
+                'gender_id', 'phone_number', 'address', 'village_code', 'college_id',
             ]),
             [
                 'nim' => ['required'],
@@ -179,7 +179,6 @@ class MemberActivationController extends Controller
                 'address' => ['required'],
                 'village_code' => ['required'],
                 'college_id' => ['required'],
-                'regional_leader_id' => ['required'],
             ],
             ['required' => ':attribute wajib diisi sebelum aktivasi diterima.'],
             [
@@ -193,7 +192,6 @@ class MemberActivationController extends Controller
                 'address' => 'Alamat',
                 'village_code' => 'Desa / Kelurahan',
                 'college_id' => 'Perguruan tinggi',
-                'regional_leader_id' => 'Pimpinan wilayah',
             ],
         );
 
@@ -201,6 +199,13 @@ class MemberActivationController extends Controller
             return redirect()->back()
                 ->withErrors($completeness)
                 ->with('error', 'Lengkapi semua data anggota (kecuali dokumen pendukung) terlebih dahulu sebelum menerima aktivasi.');
+        }
+
+        $pesanTanpaPw = 'Perguruan tinggi belum punya Pimpinan wilayah — atur di data perguruan tinggi.';
+        if ($member_activation->college?->regionalLeader === null) {
+            return redirect()->back()
+                ->withErrors(['college_id' => $pesanTanpaPw])
+                ->with('error', $pesanTanpaPw);
         }
 
         DB::beginTransaction();
@@ -218,7 +223,6 @@ class MemberActivationController extends Controller
                 'address' => $member_activation->address,
                 'village_code' => $member_activation->village_code,
                 'college_id' => $member_activation->college_id,
-                'regional_leader_id' => $member_activation->regional_leader_id,
                 'member_activation_id' => $member_activation->id,
             ]);
         } else {
@@ -233,7 +237,6 @@ class MemberActivationController extends Controller
                 'address' => $member_activation->address,
                 'village_code' => $member_activation->village_code,
                 'college_id' => $member_activation->college_id,
-                'regional_leader_id' => $member_activation->regional_leader_id,
                 'member_activation_id' => $member_activation->id,
                 'is_created_from_member_activation' => true,
             ]);

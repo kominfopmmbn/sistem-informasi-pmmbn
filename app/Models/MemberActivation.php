@@ -28,7 +28,6 @@ use Spatie\MediaLibrary\InteractsWithMedia;
     'village_code',
     'college_id',
     'college_other',
-    'regional_leader_id',
 ])]
 class MemberActivation extends Model implements HasMedia
 {
@@ -69,11 +68,6 @@ class MemberActivation extends Model implements HasMedia
     public function college(): BelongsTo
     {
         return $this->belongsTo(College::class);
-    }
-
-    public function regionalLeader(): BelongsTo
-    {
-        return $this->belongsTo(RegionalLeader::class);
     }
 
     public function memberActivationStatusLogs(): HasMany

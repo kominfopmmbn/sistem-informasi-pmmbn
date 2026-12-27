@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\College;
 use App\Models\Member;
 use App\Models\RegionalLeader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,9 +15,17 @@ class KtaShowTest extends TestCase
     public function test_view_renders_member_name_number_and_regional_leader(): void
     {
         $regionalLeader = RegionalLeader::query()->create(['code' => '35', 'name' => 'Jawa Timur']);
+        $college = College::query()->create([
+            'name' => 'Kampus Tes',
+            'province_code' => '35',
+            'city_code' => '3578',
+            'lat' => 0,
+            'long' => 0,
+            'regional_leader_id' => $regionalLeader->id,
+        ]);
         $member = Member::query()->create([
             'full_name' => 'Derida Achmad Bil Haq',
-            'regional_leader_id' => $regionalLeader->id,
+            'college_id' => $college->id,
         ]);
         $kta = $member->kta()->create(['member_id' => $member->id]);
 
