@@ -73,8 +73,15 @@ img {
     border: 1px solid #ccc;
     break-inside: avoid;
 }
-/* Screenshot HP: jangan memenuhi lebar halaman. */
-img[src*="pendaftaran/"] { max-width: 7cm; }
+/* Screenshot HP: kecil dan berdampingan (tulis dua gambar di satu baris Markdown). */
+img[src*="pendaftaran/"]:not([src*="kta"]) {
+    display: inline-block;
+    max-width: 6.2cm;
+    max-height: 12.5cm;
+    margin: .2cm .4cm;
+    vertical-align: top;
+}
+p:has(> img) { text-align: center; break-inside: avoid; }
 
 table { border-collapse: collapse; width: 100%; margin: .3cm 0; break-inside: avoid; }
 th, td { border: 1px solid #ccc; padding: .12cm .2cm; text-align: left; vertical-align: top; }
@@ -90,3 +97,7 @@ blockquote p { margin: .1cm 0; }
 
 code { font-size: 9.5pt; background: #f3f3f3; padding: 0 .1cm; }
 a { color: #6b0f0f; }
+
+/* Keterangan gambar: paragraf miring tepat di bawah gambar. */
+p:has(> img) + p > em:only-child { display: block; text-align: center; font-size: 9pt; color: #666; margin-top: -.2cm; }
+img[src*="kta"] { max-width: 11cm; border: 0; }
