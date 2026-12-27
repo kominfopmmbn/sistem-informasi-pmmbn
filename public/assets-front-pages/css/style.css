@@ -163,6 +163,19 @@ body {
     background-color: #f7eded;
 }
 
+@media (max-width: 575.98px) {
+    /* Nama organisasi mengecil supaya tombol menu tetap sebaris dengan logo. */
+    .main-navbar .navbar-brand {
+        flex: 1 1 0;
+        min-width: 0;
+        margin-right: 0.75rem;
+    }
+
+    .main-navbar .navbar-brand span {
+        font-size: clamp(0.7rem, 3.4vw, 0.95rem) !important;
+    }
+}
+
 @media (max-width: 991.98px) {
     .main-navbar .navbar-nav {
         gap: 0;

@@ -281,6 +281,13 @@
 .stat-page .tbl td a:hover {
   text-decoration: underline;
 }
+.stat-page .tbl td a.name {
+  color: inherit;
+  white-space: normal;
+}
+.stat-page .tbl .sub {
+  display: none;
+}
 
 .stat-page .sort {
   display: inline-flex;
@@ -434,8 +441,48 @@
   .stat-page .bar-name {
     flex: 0 0 110px;
   }
-  .stat-page .filters input {
+  .stat-page .filters {
     width: 100%;
+  }
+  .stat-page .filters input,
+  .stat-page .filters select {
+    width: 100%;
+  }
+  /* Tabel muat di layar HP: kolom .no dan .wide disembunyikan, isinya dipindah ke kolom nama. */
+  .stat-page .tbl {
+    min-width: 0;
+  }
+  .stat-page .tbl .no,
+  .stat-page .tbl .wide {
+    display: none;
+  }
+  .stat-page .tbl th,
+  .stat-page .tbl td {
+    padding: 6px;
+  }
+  .stat-page .tbl th {
+    white-space: normal;
+  }
+  .stat-page .tbl .num {
+    width: 1%;
+  }
+  .stat-page .tbl th.num .sort {
+    text-align: right;
+  }
+  .stat-page .tbl td.bold {
+    overflow-wrap: anywhere;
+  }
+  .stat-page .tbl td a.name {
+    color: var(--brand-color);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .stat-page .tbl .sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
   }
 }
 

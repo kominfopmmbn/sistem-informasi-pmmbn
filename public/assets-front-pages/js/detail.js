@@ -74,7 +74,7 @@
       return '<tr><td class="no">' + (i + 1) + '</td><td class="bold">' + esc(k.n) + '</td><td class="num">' + fmt(k.a) + '</td></tr>';
     }).join('');
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col" class="no">No</th><th scope="col">Kampus</th><th scope="col" class="num">Anggota aktif</th></tr></thead>' +
-      '<tbody>' + rows + '</tbody><tfoot><tr><td></td><td>Total</td><td class="num">' + fmt(sumA(list)) + '</td></tr></tfoot></table></div>';
+      '<tbody>' + rows + '</tbody><tfoot><tr><td class="no"></td><td>Total</td><td class="num">' + fmt(sumA(list)) + '</td></tr></tfoot></table></div>';
   }
 
   var html;

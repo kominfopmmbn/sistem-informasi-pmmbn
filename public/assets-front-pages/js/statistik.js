@@ -93,12 +93,12 @@
     };
   }
 
-  function th(label, key, st) {
+  function th(label, key, st, wide) {
     var active = st.key === key;
     var arrow = active ? (st.dir === 1 ? '▲' : '▼') : '';
     var isNum = key !== 'n' && key !== 'nama' && key !== 'w';
     return '<th scope="col" aria-sort="' + (active ? (st.dir === 1 ? 'ascending' : 'descending') : 'none') + '"' +
-           (isNum ? ' class="num"' : '') + '>' +
+           (isNum ? ' class="num"' : (wide ? ' class="wide"' : '')) + '>' +
            '<button type="button" class="sort" data-key="' + esc(key) + '">' + esc(label) +
            ' <span class="ar" aria-hidden="true">' + arrow + '</span></button></th>';
   }
@@ -168,8 +168,8 @@
     current = rows;
 
     $('thead').innerHTML = isP
-      ? '<th scope="col" class="no">No</th>' + th('Provinsi', 'nama', st) + th('Wilayah', 'wil', st) + th('Kampus', 'k', st) + th('Anggota aktif', 'a', st) + '<th scope="col"><span class="no-print">Rincian</span></th>'
-      : '<th scope="col" class="no">No</th>' + th('Kampus', 'n', st) + th('Provinsi · PW', 'w', st) + th('Anggota aktif', 'a', st);
+      ? '<th scope="col" class="no">No</th>' + th('Provinsi', 'nama', st) + th('Wilayah', 'wil', st) + th('Kampus', 'k', st) + th('Anggota aktif', 'a', st) + '<th scope="col" class="wide"><span class="no-print">Rincian</span></th>'
+      : '<th scope="col" class="no">No</th>' + th('Kampus', 'n', st) + th('Provinsi · PW', 'w', st, true) + th('Anggota aktif', 'a', st);
 
     var cols = isP ? 6 : 4;
     if (!rows.length) {
@@ -180,16 +180,16 @@
 
     $('tb').innerHTML = rows.map(function (r, i) {
       return isP
-        ? '<tr><td class="no">' + (i + 1) + '</td><td class="bold">' + esc(r.nama) + '</td><td class="num">' + fmt(r.wil) + '</td><td class="num">' + fmt(r.k) + '</td><td class="num">' + fmt(r.a) + '</td><td class="no-print"><a href="' + esc(r.href) + '">Lihat detail →</a></td></tr>'
-        : '<tr><td class="no">' + (i + 1) + '</td><td class="bold">' + esc(r.n) + '</td><td>' + esc(r.w) + '</td><td class="num">' + fmt(r.a) + '</td></tr>';
+        ? '<tr><td class="no">' + (i + 1) + '</td><td class="bold"><a class="name" href="' + esc(r.href) + '">' + esc(r.nama) + '</a></td><td class="num">' + fmt(r.wil) + '</td><td class="num">' + fmt(r.k) + '</td><td class="num">' + fmt(r.a) + '</td><td class="no-print wide"><a href="' + esc(r.href) + '">Lihat detail →</a></td></tr>'
+        : '<tr><td class="no">' + (i + 1) + '</td><td class="bold">' + esc(r.n) + '<span class="sub">' + esc(r.w) + '</span></td><td class="wide">' + esc(r.w) + '</td><td class="num">' + fmt(r.a) + '</td></tr>';
     }).join('');
 
     var totA = rows.reduce(function (s, r) { return s + r.a; }, 0);
     var totK = rows.reduce(function (s, r) { return s + (r.k || 0); }, 0);
     // Total wilayah dikosongkan: satu PW bisa mencakup beberapa provinsi, jadi tidak boleh dijumlahkan.
     $('tf').innerHTML = isP
-      ? '<tr><td></td><td>Total (' + rows.length + ' provinsi)</td><td></td><td class="num">' + fmt(totK) + '</td><td class="num">' + fmt(totA) + '</td><td class="no-print"></td></tr>'
-      : '<tr><td></td><td>Total (' + rows.length + ' kampus)</td><td></td><td class="num">' + fmt(totA) + '</td></tr>';
+      ? '<tr><td class="no"></td><td>Total (' + rows.length + ' provinsi)</td><td></td><td class="num">' + fmt(totK) + '</td><td class="num">' + fmt(totA) + '</td><td class="no-print wide"></td></tr>'
+      : '<tr><td class="no"></td><td>Total (' + rows.length + ' kampus)</td><td class="wide"></td><td class="num">' + fmt(totA) + '</td></tr>';
   }
 
   function anggotaHTML() {
