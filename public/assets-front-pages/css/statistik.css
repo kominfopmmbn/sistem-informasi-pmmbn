@@ -428,7 +428,16 @@
   color: var(--muted);
 }
 
+@media (max-width: 992px) {
+  .stat-page .kpis {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 @media (max-width: 576px) {
+  .stat-page .kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .stat-page .bar-name {
     flex: 0 0 110px;
   }
