@@ -2,6 +2,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title') - PMMBN</title>
+    @php
+        $defaultDescription = 'Pergerakan Mahasiswa Moderasi Beragama dan Bela Negara (PMMBN): organisasi mahasiswa untuk moderasi beragama dan bela negara.';
+
+        // Canonical hanya menyimpan query yang membedakan isi halaman: page (>1) dan w (wilayah statistik).
+        $canonicalQuery = request()->only(['page', 'w']);
+        if ((int) ($canonicalQuery['page'] ?? 0) <= 1) {
+            unset($canonicalQuery['page']);
+        }
+        $canonicalUrl = url()->current().($canonicalQuery ? '?'.\Illuminate\Support\Arr::query($canonicalQuery) : '');
+    @endphp
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <meta name="description" content="@yield('meta_description', $defaultDescription)">
+
+    <meta property="og:site_name" content="PMMBN">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="@yield('title') - PMMBN">
+    <meta property="og:description" content="@yield('meta_description', $defaultDescription)">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:image" content="@yield('og_image', asset('assets-front-pages/img/og-default.jpg'))">
+    <meta name="twitter:card" content="summary_large_image">
+    @stack('meta')
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="{{ asset('assets/img/favicon/pmmbn.ico') }}" />

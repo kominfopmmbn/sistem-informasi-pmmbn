@@ -1,2 +1,6 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /select/
+
+# Daftarkan /sitemap.xml di Google Search Console, atau tambahkan baris absolut:
+# Sitemap: https://<domain-produksi>/sitemap.xml

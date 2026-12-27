@@ -1,6 +1,11 @@
 @extends('front.layouts.app')
 
 @section('title', $program->title . ' - Program Unggulan')
+@section('meta_description', \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish(html_entity_decode(strip_tags(str_replace('<', ' <', (string) ($program->excerpt ?: $program->about_content))))), 160))
+
+@if ($program->hasMedia(\App\Models\Program::COVER_COLLECTION))
+    @section('og_image', $program->getFirstMediaUrl(\App\Models\Program::COVER_COLLECTION))
+@endif
 
 @section('content')
 @php
@@ -89,7 +94,7 @@
                                     <div class="swiper-wrapper">
                                         @foreach ($gallery as $image)
                                             <div class="swiper-slide d-flex align-items-center justify-content-center">
-                                                <img src="{{ $image->getUrl() }}" alt="" class="galeri-slide-img">
+                                                <img loading="lazy" src="{{ $image->getUrl() }}" alt="" class="galeri-slide-img">
                                             </div>
                                         @endforeach
                                     </div>
@@ -117,7 +122,7 @@
                         <a href="{{ route('program-unggulan.show', $other->slug) }}"
                             class="prog-card d-flex align-items-start gap-3 p-3 rounded-3 border bg-white text-decoration-none">
                             <div class="prog-img-wrapper">
-                                <img src="{{ $otherCover ?: 'https://placehold.co/300x180/e0e0e0/555555?text=Program' }}"
+                                <img loading="lazy" src="{{ $otherCover ?: 'https://placehold.co/300x180/e0e0e0/555555?text=Program' }}"
                                     alt="{{ $other->title }}" class="w-100 h-100 object-fit-cover">
                             </div>
                             <div class="flex-grow-1">

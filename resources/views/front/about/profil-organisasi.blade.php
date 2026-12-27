@@ -1,6 +1,7 @@
 @extends('front.layouts.app', ['bodyClass' => 'page-tentang'])
 
 @section('title', 'Profil Organisasi')
+@section('meta_description', 'Sejarah singkat, visi, dan misi Pergerakan Mahasiswa Moderasi Beragama dan Bela Negara (PMMBN).')
 
 @section('content')
     <div class="container" data-aos="fade-in" data-aos-duration="1000">
@@ -47,19 +48,19 @@
                 data-aos-delay="200">
                 <div class="row g-3">
                     <div class="col-12">
-                        <img src="https://images.unsplash.com/photo-1544531586-fde5298cdd40?q=80&w=2070&auto=format&fit=crop"
+                        <img loading="lazy" src="https://images.unsplash.com/photo-1544531586-fde5298cdd40?q=80&w=2070&auto=format&fit=crop"
                             class="img-main" alt="Sejarah Utama">
                     </div>
                     <div class="col-4">
-                        <img src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=80&w=2084&auto=format&fit=crop"
+                        <img loading="lazy" src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=80&w=2084&auto=format&fit=crop"
                             class="img-thumb" alt="Thumb 1">
                     </div>
                     <div class="col-4">
-                        <img src="https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?q=80&w=2070&auto=format&fit=crop"
+                        <img loading="lazy" src="https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?q=80&w=2070&auto=format&fit=crop"
                             class="img-thumb" alt="Thumb 2">
                     </div>
                     <div class="col-4">
-                        <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=2070&auto=format&fit=crop"
+                        <img loading="lazy" src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=2070&auto=format&fit=crop"
                             class="img-thumb" alt="Thumb 3">
                     </div>
                 </div>
@@ -70,7 +71,7 @@
     <section class="container my-5 py-5">
         <div class="row align-items-center">
             <div class="col-lg-5" data-aos="zoom-in-right" data-aos-duration="1000">
-                <img src="../../assets-front-pages/img/ketum.jpg"
+                <img loading="lazy" src="../../assets-front-pages/img/ketum.jpg"
                     class="visi-misi-img shadow" alt="Ketua/Tokoh PMMBN">
             </div>
 

@@ -5,6 +5,7 @@
 @extends('front.layouts.app', ['bodyClass' => 'page-download'])
 
 @section('title', 'Dokumen Resmi')
+@section('meta_description', 'Unduh dokumen resmi Pergerakan Mahasiswa Moderasi Beragama dan Bela Negara (PMMBN).')
 
 @section('content')
     <section class="container download-hero-section">

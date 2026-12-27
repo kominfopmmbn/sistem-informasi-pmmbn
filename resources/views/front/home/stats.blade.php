@@ -8,15 +8,15 @@
 
         <div class="row g-4 justify-content-center">
             <div class="col-6 col-md-4" data-aos="flip-up" data-aos-delay="200">
-                <h1 class="display-4 fw-bold mb-0 stat-number" data-counter-target="{{ $provinceCount }}">{{ number_format($provinceCount, 0, ',', '.') }}</h1>
+                <p class="h1 display-4 fw-bold mb-0 stat-number" data-counter-target="{{ $provinceCount }}">{{ number_format($provinceCount, 0, ',', '.') }}</p>
                 <p class="mt-2 text-uppercase small">Provinsi</p>
             </div>
             <div class="col-6 col-md-4" data-aos="flip-up" data-aos-delay="300">
-                <h1 class="display-4 fw-bold mb-0 stat-number" data-counter-target="{{ $cityCount }}">{{ number_format($cityCount, 0, ',', '.') }}</h1>
+                <p class="h1 display-4 fw-bold mb-0 stat-number" data-counter-target="{{ $cityCount }}">{{ number_format($cityCount, 0, ',', '.') }}</p>
                 <p class="mt-2 text-uppercase small">Kabupaten/Kota</p>
             </div>
             <div class="col-6 col-md-4" data-aos="flip-up" data-aos-delay="400">
-                <h1 class="display-4 fw-bold mb-0 stat-number" data-counter-target="{{ $memberCount }}">{{ number_format($memberCount, 0, ',', '.') }}</h1>
+                <p class="h1 display-4 fw-bold mb-0 stat-number" data-counter-target="{{ $memberCount }}">{{ number_format($memberCount, 0, ',', '.') }}</p>
                 <p class="mt-2 text-uppercase small">Anggota Aktif</p>
             </div>
         </div>

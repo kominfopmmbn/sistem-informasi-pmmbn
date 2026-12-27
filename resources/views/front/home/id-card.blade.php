@@ -9,7 +9,7 @@
                 <a href="{{ route('about.member-activation.index') }}" class="btn btn-brand">Aktivasi Sekarang</a>
             </div>
             <div class="col-lg-6 text-center">
-                <img src="{{ asset('assets-front-pages/img/kta.png') }}"
+                <img loading="lazy" src="{{ asset('assets-front-pages/img/kta.png') }}"
                     alt="Kartu Tanda Anggota"
                     class="img-fluid"
                     style="width: 100%; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.25));">

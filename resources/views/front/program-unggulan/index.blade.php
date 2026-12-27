@@ -1,6 +1,7 @@
 @extends('front.layouts.app')
 
 @section('title', 'Program Unggulan')
+@section('meta_description', 'Program unggulan PMMBN untuk penguatan moderasi beragama dan bela negara di kalangan mahasiswa.')
 
 @section('content')
 
@@ -30,7 +31,7 @@
             <div class="col-12 col-sm-6 col-lg-3">
                 <a href="{{ route('program-unggulan.show', $program->slug) }}" class="card custom-card text-decoration-none">
                     <div class="custom-card-thumb">
-                        <img src="{{ $cover ?: 'https://placehold.co/300x180/f3e9e9/8b1515?text=Program' }}"
+                        <img loading="lazy" src="{{ $cover ?: 'https://placehold.co/300x180/f3e9e9/8b1515?text=Program' }}"
                             class="card-img-top" alt="{{ $program->title }}">
                     </div>
                     <div class="custom-card-body flex-grow-1">

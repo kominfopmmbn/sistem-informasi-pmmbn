@@ -7,6 +7,7 @@ use App\Http\Controllers\KtaController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\MemberActivationPageController;
 use App\Http\Controllers\ProgramPageController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\StatistikController;
 
@@ -66,3 +67,4 @@ Route::prefix('program-unggulan')
 Route::get('/statistik', [StatistikController::class, 'index'])->name('statistik.index');
 Route::get('/statistik/detail', [StatistikController::class, 'detail'])->name('statistik.detail');
 
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');

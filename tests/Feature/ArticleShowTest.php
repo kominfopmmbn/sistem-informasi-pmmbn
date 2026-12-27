@@ -37,6 +37,36 @@ class ArticleShowTest extends TestCase
         $this->assertSame(2, $article->fresh()->views_count);
     }
 
+    public function test_show_without_cover_hides_hero_and_uses_placeholder_for_related(): void
+    {
+        $article = $this->publishedArticle();
+        Article::query()->create([
+            'category_id' => $article->category_id,
+            'title' => 'artikel-terkait',
+            'slug' => 'artikel-terkait',
+            'content' => '<p>konten</p>',
+            'published_at' => now()->subDay(),
+            'is_draft' => false,
+        ]);
+
+        $this->get(route('article.show', $article->slug))
+            ->assertOk()
+            ->assertDontSee('hero-img', false)
+            ->assertSee('placeholder-article.jpg', false);
+    }
+
+    public function test_show_renders_share_links_for_article_url(): void
+    {
+        $article = $this->publishedArticle();
+        $encodedUrl = urlencode(route('article.show', $article->slug));
+
+        $this->get(route('article.show', $article->slug))
+            ->assertOk()
+            ->assertSee('https://www.facebook.com/sharer/sharer.php?u='.$encodedUrl, false)
+            ->assertSee('https://wa.me/?text=judul-uji%20'.$encodedUrl, false)
+            ->assertSee('id="shareArticle"', false);
+    }
+
     public function test_show_does_not_touch_updated_at_or_updated_by(): void
     {
         $editor = User::factory()->create();

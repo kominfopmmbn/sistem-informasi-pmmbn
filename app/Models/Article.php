@@ -44,7 +44,9 @@ class Article extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection(self::COVER_COLLECTION)->singleFile();
+        $this->addMediaCollection(self::COVER_COLLECTION)
+            ->singleFile()
+            ->useFallbackUrl(asset('assets-front-pages/img/placeholder-article.jpg'));
     }
 
     public function scopePublished(Builder $query): Builder

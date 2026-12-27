@@ -1,6 +1,7 @@
 @extends('front.layouts.app', ['bodyClass' => 'page-news'])
 
 @section('title', 'Berita')
+@section('meta_description', $selectedCategory->title.' terbaru dari Pergerakan Mahasiswa Moderasi Beragama dan Bela Negara (PMMBN).')
 
 @section('content')
     <div class="container">
