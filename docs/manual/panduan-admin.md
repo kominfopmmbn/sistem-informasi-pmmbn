@@ -14,7 +14,7 @@ Sistem Informasi PMMBN terdiri dari dua bagian:
 | **Situs publik** | Siapa saja, tanpa login | Beranda, profil organisasi, artikel (Berita & Opini), Program Unggulan, unduhan dokumen, statistik anggota per provinsi, formulir pendaftaran anggota, dan halaman KTA. |
 | **Panel admin** (`/admin`) | Pengurus yang punya akun | Memeriksa pendaftaran, mengelola anggota dan KTA, mengisi konten situs publik, serta mengatur akun dan hak akses. |
 
-Buku ini menjelaskan panel admin. **Bagian I** untuk pengurus yang perlu memahami sistem secara garis besar. **Bagian II** berisi langkah kerja per menu untuk operator. Calon anggota punya buku terpisah: *Panduan Pendaftaran Anggota*.
+Buku ini menjelaskan panel admin. Bab **Gambaran Sistem** untuk pengurus yang perlu memahami sistem secara garis besar. Bab-bab berikutnya berisi langkah kerja per menu untuk operator. Calon anggota punya buku terpisah: *Panduan Pendaftaran Anggota*.
 
 > Semua nama, NIM, dan email di screenshot buku ini adalah **data fiktif**.
 
@@ -29,7 +29,7 @@ Setiap perubahan status dicatat di **Riwayat Status Verifikasi**: siapa yang mem
 
 ### KTA dan nomornya
 
-- **Nomor otomatis** dibuat saat pengajuan diterima, dengan format **kode PW + 2 digit tahun + nomor urut 4 digit**. Contoh: `JATIM260001` adalah anggota pertama tahun 2026 dari PW berkode `JATIM`. Nomor otomatis **tidak bisa diubah**.
+- **Nomor otomatis** dibuat saat pengajuan diterima, dengan format **kode PW + 2 digit tahun + nomor urut 4 digit**. Nomor urut berjalan per tahun untuk **semua PW** bersama-sama. Contoh: `JATIM260001` adalah KTA otomatis pertama tahun 2026 (dari semua PW), milik anggota PW berkode `JATIM`; KTA berikutnya dari PW lain bernomor `...260002`. Nomor otomatis **tidak bisa diubah**.
 - **Nomor manual** khusus untuk **anggota khusus**, diisi sendiri oleh operator di form anggota.
 - Kode QR di KTA membuka KTA asli di situs, sehingga keabsahannya bisa dicek siapa saja. Anggota yang dihapus membuat KTA-nya tidak berlaku lagi.
 
@@ -41,7 +41,7 @@ Setiap perubahan status dicatat di **Riwayat Status Verifikasi**: siapa yang mem
 - Peran **Administrator** otomatis memiliki **semua izin**.
 - Hanya Administrator yang boleh mengubah atau menghapus akun Administrator.
 - Tidak ada yang bisa memberikan peran atau izin yang melebihi miliknya sendiri.
-- Artikel punya dua izin tambahan: `articles.publish` (boleh mengubah/menghapus artikel yang sudah terbit) dan `articles.other` (boleh mengubah/menghapus artikel milik orang lain).
+- Artikel punya dua izin tambahan: `articles.publish` (boleh **menerbitkan** artikel, serta mengubah/menghapus artikel yang sudah terbit; tanpa izin ini hanya tombol **Simpan Draft** yang tersedia) dan `articles.other` (boleh mengubah/menghapus artikel milik orang lain).
 
 ## Masuk dan Dashboard
 
@@ -80,7 +80,7 @@ Izin: `regional-leaders.update` **dan** `colleges.update`
 1. Di daftar Pimpinan Wilayah, klik tombol **Kelola kampus** pada baris PW.
 2. Centang kampus yang masuk PW ini. Gunakan pencarian **Kampus atau kota**, filter **Provinsi**, atau tombol penyaring **Semua / Di PW ini / Belum ada PW / Di PW lain / Diubah**.
 3. Bagian bawah menunjukkan jumlah perubahan yang belum disimpan. **Batalkan** mengembalikan semua centang.
-4. Klik **Simpan**. Jika ada kampus yang dipindah dari PW lain, sistem meminta konfirmasi lebih dulu.
+4. Klik **Simpan**. Jika ada kampus yang dipindah dari PW lain atau dikeluarkan dari PW ini, sistem meminta konfirmasi lebih dulu.
 
 Satu kampus hanya bisa berada di satu PW.
 
@@ -90,7 +90,16 @@ Satu kampus hanya bisa berada di satu PW.
 
 ## Memeriksa Pendaftaran (Aktivasi Anggota)
 
-Menu: **Anggota → Aktivasi Anggota**. Izin melihat: `member-activations.view`. Izin memproses (terima, tolak, ubah): `member-activations.update`.
+Menu: **Anggota → Aktivasi Anggota**.
+
+| Kebutuhan | Izin |
+|---|---|
+| Melihat daftar pengajuan | `member-activations.view` |
+| Membuka, menerima, dan menolak pengajuan | `member-activations.update` **dan** `members.update` (ikon Edit, tombol Simpan, dan hapus dokumen hanya tampil dengan izin `members.update`) |
+| Mencari di tabel saran anggota | `members.view` |
+| Menghapus pengajuan | `member-activations.delete` **dan** `members.delete` |
+
+Untuk operator yang memeriksa pendaftaran, berikan keempat izin anggota dan aktivasi tersebut sekaligus.
 
 ### Daftar pengajuan
 
@@ -165,7 +174,7 @@ Halaman detail menampilkan pratinjau KTA, nomor KTA dan jenisnya (otomatis/manua
 
 ![Detail anggota](images/admin/12-anggota-detail.png)
 
-![KTA (dibuka dengan Buka PDF)](images/admin/15-kta.png)
+![Tampilan KTA (tombol Buka PDF membuka versi PDF siap cetak)](images/admin/15-kta.png)
 
 ### Menambah atau mengubah anggota
 
@@ -173,6 +182,8 @@ Halaman detail menampilkan pratinjau KTA, nomor KTA dan jenisnya (otomatis/manua
 2. Isi data diri, data kampus, dan dokumen pendukung.
 3. **Anggota khusus:** centang **Anggota khusus (input nomor KTA manual)**, lalu isi **Nomor KTA** sendiri. Anggota khusus langsung terverifikasi.
 4. Klik **Simpan**.
+
+Anggota yang ditambah manual **tanpa** mencentang anggota khusus belum punya KTA dan berstatus belum terverifikasi. KTA otomatis hanya dibuat lewat penerimaan pengajuan di menu Aktivasi Anggota.
 
 Anggota yang KTA-nya bernomor otomatis menampilkan **Nomor KTA** dalam keadaan terkunci, dan pilihan anggota khusus tidak tersedia.
 
@@ -212,11 +223,11 @@ Izin: `documents.*`. Berkas di sini tampil di halaman **Download** situs publik.
 
 ### Artikel (Berita & Opini)
 
-Izin: `articles.*`, ditambah `articles.publish` dan `articles.other` (lihat Bagian I).
+Izin: `articles.*`, ditambah `articles.publish` dan `articles.other` (lihat bab Gambaran Sistem → Hak akses).
 
 - Kolom: **Judul**, **Subjudul**, **Penulis**, **Kategori** (Berita/Opini), **Waktu publikasi**, **Tag**, gambar sampul, dan isi artikel.
 - Isi artikel ditulis dengan editor teks (tebal, miring, judul, daftar, tautan, gambar).
-- Tombol **Simpan** menerbitkan artikel. Waktu publikasi dan isi artikel wajib diisi. Artikel tampil di situs mulai waktu publikasi itu, sehingga waktu di masa depan berarti terbit terjadwal.
+- Tombol **Simpan** menerbitkan artikel (hanya tampil bagi akun dengan izin `articles.publish`). Waktu publikasi dan isi artikel wajib diisi. Artikel tampil di situs mulai waktu publikasi itu, sehingga waktu di masa depan berarti terbit terjadwal.
 - Tombol **Simpan Draft** menyimpan tanpa menerbitkan (berstatus **Draf**, tidak tampil di situs). Waktu publikasi boleh dikosongkan.
 - Artikel bisa **diarsipkan** agar tidak tampil tanpa dihapus, dan dibatalkan arsipnya kapan saja. Filter **Status** di daftar memisahkan artikel aktif dan arsip.
 
@@ -290,7 +301,8 @@ Menu: **Data Wilayah → Provinsi**, **Kota / kabupaten**, **Kecamatan**, **Desa
 
 Data wilayah Indonesia sudah terisi lengkap dan dipakai oleh formulir pendaftaran, data anggota, dan data kampus. Biasanya menu ini **tidak perlu diubah**.
 
-- Kode wilayah dibuat otomatis saat menambah wilayah baru dan tidak bisa diubah. Yang bisa diubah hanya namanya.
+- Kode wilayah dibuat otomatis saat menambah wilayah baru dan tidak bisa diketik manual.
+- Kota/kabupaten, kecamatan, dan desa/kelurahan bisa **dipindah** ke induk lain (misalnya kecamatan dipindah ke kota lain). Pemindahan memberi kode baru, dan semua data anggota, pendaftar, serta kampus yang memakai wilayah itu ikut diperbarui otomatis. Lakukan hanya bila memang ada pemekaran atau kesalahan data.
 - Wilayah yang masih punya wilayah di bawahnya tidak bisa dihapus (misalnya provinsi yang masih punya kota/kabupaten).
 - Jangan menghapus atau mengganti nama wilayah yang sudah dipakai anggota tanpa alasan kuat, karena alamat anggota dan statistik ikut berubah.
 
