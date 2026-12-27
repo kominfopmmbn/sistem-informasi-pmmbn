@@ -161,11 +161,177 @@ async function pendaftaran(browser) {
     }
 }
 
+/** Gambar PNG fiktif (untuk banner), dibuat saat dijalankan. */
+async function fakeImage(browser, label) {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 600 } });
+    await page.setContent(`<body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#6b0f0f;color:#fff;font:bold 64px sans-serif">${label}</body>`);
+    const file = join(mkdtempSync(join(tmpdir(), 'manual-')), 'banner-contoh.png');
+    await page.screenshot({ path: file });
+    await page.close();
+    return file;
+}
+
+/** Klik link "Edit" pada baris tabel yang memuat `text`. */
+async function openRow(page, text, title = 'Edit') {
+    await page.locator('tr', { hasText: text }).first().locator(`a[title="${title}"]`).click();
+    await page.waitForLoadState('networkidle');
+}
+
+async function admin(browser) {
+    const dir = imageDir('admin');
+    const context = await browser.newContext(DESKTOP);
+    const page = await context.newPage();
+    page.on('dialog', (dialog) => dialog.accept()); // konfirmasi "Terima/Tolak/Hapus ...?"
+    const snap = (name, options = {}) => shot(page, dir, name, options);
+    const visit = async (path) => {
+        await page.goto(`${BASE}/admin/${path}`);
+        await page.waitForLoadState('networkidle');
+    };
+    console.log('Admin:');
+
+    // Login & dashboard
+    await page.goto(`${BASE}/admin/login`);
+    await page.fill('input[name="email"]', ADMIN.email);
+    await page.fill('input[name="password"]', ADMIN.password);
+    await snap('01-login');
+    await page.click('button[type="submit"]');
+    await page.waitForURL(`${BASE}/admin`);
+    await page.waitForLoadState('networkidle');
+    await snap('02-dashboard');
+
+    // Pimpinan Wilayah + kampusnya (syarat menerima aktivasi)
+    await visit('regional-leaders/create');
+    await page.fill('#regional_leader_name', 'PW Jawa Timur');
+    await page.fill('#regional_leader_code', 'JATIM');
+    await snap('20-pw-form');
+    await page.click('.content-wrapper button[type="submit"]');
+    await page.waitForLoadState('networkidle');
+    await snap('21-pw-daftar');
+    await visit('regional-leaders');
+    await page.locator('tr', { hasText: 'PW Jawa Timur' }).first().locator('a[href$="/colleges"]').click();
+    await page.waitForLoadState('networkidle');
+    for (const college of ['Universitas Airlangga', 'Institut Teknologi Sepuluh Nopember']) {
+        await page.locator('tr.is-college', { hasText: college }).locator('input[data-college]').check();
+    }
+    await snap('22-pw-kelola-kampus');
+    await page.click('#pw-colleges-save');
+    // Modal konfirmasi hanya muncul pada kasus tertentu (mis. kampus pindah dari PW lain).
+    const confirm = page.locator('#pw-colleges-confirm');
+    if (await confirm.waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false)) {
+        await page.click('#pw-colleges-confirm-save');
+    }
+    await page.waitForLoadState('networkidle');
+    await snap('23-pw-kampus-tersimpan');
+
+    // Aktivasi anggota: terima Budi, tolak Siti, Andi tetap menunggu (NIM sama dengan Budi)
+    await visit('member-activations');
+    await snap('03-aktivasi-daftar');
+    await openRow(page, 'Budi Contoh');
+    await snap('04-aktivasi-detail', { fullPage: true });
+    await page.locator('.datatables-basic').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await snap('05-aktivasi-saran-anggota');
+    await page.click('button:has-text("Terima")');
+    await page.waitForLoadState('networkidle');
+    await snap('06-aktivasi-diterima');
+
+    await visit('member-activations');
+    await openRow(page, 'Siti Contoh');
+    await page.click('button[data-bs-target="#rejectModal"]');
+    await page.locator('#rejectModal').waitFor({ state: 'visible' });
+    await page.fill('#rejectModal textarea[name="notes"]', 'Perguruan tinggi belum terdaftar, mohon pilih kampus dari daftar (contoh).');
+    await page.waitForTimeout(400);
+    await snap('07-aktivasi-tolak');
+    await page.click('#rejectModal button[type="submit"]');
+    await page.waitForLoadState('networkidle');
+
+    await visit('member-activations');
+    await openRow(page, 'Andi Contoh');
+    await snap('08-aktivasi-nim-ganda');
+    await page.click('button:has-text("Terima")');
+    await page.waitForLoadState('networkidle');
+    await snap('09-aktivasi-gagal-nim-dipakai');
+    await visit('member-activations');
+    await snap('10-aktivasi-daftar-status');
+
+    // Anggota & KTA
+    await visit('members');
+    await snap('11-anggota-daftar');
+    await openRow(page, 'Budi Contoh', 'Detail');
+    await page.waitForTimeout(1000);
+    await snap('12-anggota-detail', { fullPage: true });
+    const ktaHref = await page.locator('a[href*="/kta/"]').first().getAttribute('href');
+    await visit('members');
+    await openRow(page, 'Budi Contoh');
+    await snap('13-anggota-ubah', { fullPage: true });
+    await page.locator('#member_kta_number').scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 150));
+    await snap('14-anggota-kta-terkunci');
+
+    await page.goto(`${ktaHref}?type=view`);
+    await shot(page.locator('.card').first(), dir, '15-kta');
+    const phone = await browser.newContext(PHONE);
+    const phonePage = await phone.newPage();
+    await phonePage.goto(`${ktaHref}?type=view`);
+    await shot(phonePage.locator('.card').first(), imageDir('pendaftaran'), '11-kta');
+    await phone.close();
+
+    // Konten
+    await visit('articles');
+    await snap('30-artikel-daftar');
+    await visit('articles/create');
+    await snap('31-artikel-form', { fullPage: true });
+    await visit('documents');
+    await snap('32-dokumen-daftar');
+    await visit('documents/create');
+    await page.fill('#document_title', 'Contoh Dokumen');
+    await page.setInputFiles('#document_file', await fakeDocument(browser, APPLICANTS[0]));
+    await snap('33-dokumen-form');
+    await page.click('.content-wrapper button[type="submit"]');
+    await page.waitForLoadState('networkidle');
+    await snap('34-dokumen-tersimpan');
+    await visit('colleges');
+    await snap('35-kampus-daftar');
+    await visit('colleges/create');
+    await snap('36-kampus-form', { fullPage: true });
+    await visit('programs');
+    await snap('37-program-daftar');
+    await visit('programs/create');
+    await snap('38-program-form', { fullPage: true });
+    await visit('banners/create');
+    await page.fill('#title', 'Pendaftaran Anggota Dibuka');
+    await page.setInputFiles('#banner_image', await fakeImage(browser, 'BANNER CONTOH'));
+    await snap('39-banner-form', { fullPage: true });
+    await page.click('.content-wrapper button[type="submit"]');
+    await page.waitForLoadState('networkidle');
+    await visit('banners');
+    await snap('40-banner-daftar');
+
+    // Pengguna & hak akses
+    await visit('users');
+    await snap('50-user-daftar');
+    await visit('users/create');
+    await snap('51-user-form');
+    await visit('roles');
+    await snap('52-role-daftar');
+    await visit('roles/create');
+    await snap('53-role-form', { fullPage: true });
+
+    // Data wilayah
+    await visit('provinces');
+    await snap('60-wilayah-provinsi');
+
+    await context.close();
+}
+
 const mode = process.argv[2] ?? 'all';
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
     if (mode === 'pendaftaran' || mode === 'all') {
         await pendaftaran(browser);
+    }
+    if (mode === 'admin' || mode === 'all') {
+        await admin(browser);
     }
 } finally {
     await browser.close();

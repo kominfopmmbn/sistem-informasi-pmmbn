@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instance demo untuk screenshot manual book: database MySQL `pmmbn_manual` dan storage sendiri,
 # terpisah dari database `pmmbn` dan folder storage/ aplikasi.
-# Pemakaian: docs/manual/tools/demo.sh reset | serve
+# Pemakaian: docs/manual/tools/demo.sh reset | serve | shots [pendaftaran|admin|all]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -38,8 +38,17 @@ case "${1:-}" in
         cd "$ROOT/public"   # server.php Laravel memakai getcwd() sebagai folder public
         exec php -S 127.0.0.1:8123 "$ROOT/docs/manual/tools/router.php"
         ;;
+    shots)
+        # Nyalakan server sementara, ambil screenshot (pendaftaran|admin|all), lalu matikan server.
+        guard
+        (cd "$ROOT/public" && exec php -S 127.0.0.1:8123 "$ROOT/docs/manual/tools/router.php" > "$DEMO/serve.log" 2>&1) &
+        SERVER_PID=$!
+        trap 'kill $SERVER_PID 2>/dev/null' EXIT
+        until curl -s -o /dev/null http://127.0.0.1:8123/; do sleep 0.5; done
+        (cd "$ROOT/docs/manual/tools" && node screenshots.mjs "${2:-all}")
+        ;;
     *)
-        echo "Pemakaian: $0 reset|serve" >&2
+        echo "Pemakaian: $0 reset|serve|shots [pendaftaran|admin|all]" >&2
         exit 1
         ;;
 esac
