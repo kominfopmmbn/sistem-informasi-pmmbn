@@ -90,7 +90,8 @@ th { background: #f7eded; }
 blockquote {
     margin: .3cm 0;
     padding: .2cm .4cm;
-    border-left: 4px solid #e0a800;
+    border: 1px solid #ecd58a;
+    border-radius: 4px;
     background: #fff8e1;
 }
 blockquote p { margin: .1cm 0; }
