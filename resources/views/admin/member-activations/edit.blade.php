@@ -28,7 +28,7 @@
             {!! $member->currentStatus?->status_badge ?? '—' !!}
         </div>
         {{-- Form hapus dokumen tidak boleh bersarang di dalam #member-form (HTML mengunci form luar). Tombol pakai atribut form="..." --}}
-        @can('members.update')
+        @can('member-activations.update')
             @foreach ($member->getMedia(\App\Models\Member::SUPPORTING_DOCUMENTS_COLLECTION) as $supportingDeleteMedia)
                 <form id="member-supporting-delete-{{ $supportingDeleteMedia->getKey() }}"
                     action="{{ route('admin.member-activations.supporting-media.destroy', ['member_activation' => $member, 'media' => $supportingDeleteMedia]) }}"
@@ -46,11 +46,11 @@
 
             <div class="pt-6 d-flex flex-wrap align-items-center gap-2">
                 @if ($member->currentStatus?->isPending())
-                    @can('members.update')
+                    @can('member-activations.update')
                         <button type="submit" class="btn btn-primary">Simpan</button>
                     @endcan
                 @endif
-                @can('members.view')
+                @can('member-activations.view')
                     <a href="{{ route('admin.member-activations.index') }}" class="btn btn-label-secondary">Batal</a>
                 @endcan
             </div>

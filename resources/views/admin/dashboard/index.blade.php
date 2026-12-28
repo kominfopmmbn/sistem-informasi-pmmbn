@@ -74,10 +74,12 @@
                                 </td>
                                 <td>{{ $activation->created_at?->translatedFormat('d M Y') ?? '—' }}</td>
                                 <td class="text-end">
-                                    <a href="{{ route('admin.member-activations.edit', $activation) }}"
-                                        class="btn btn-sm btn-icon btn-text-secondary" title="Review">
-                                        <i class="icon-base bx bx-show"></i>
-                                    </a>
+                                    @can('member-activations.update')
+                                        <a href="{{ route('admin.member-activations.edit', $activation) }}"
+                                            class="btn btn-sm btn-icon btn-text-secondary" title="Review">
+                                            <i class="icon-base bx bx-show"></i>
+                                        </a>
+                                    @endcan
                                 </td>
                             </tr>
                         @empty

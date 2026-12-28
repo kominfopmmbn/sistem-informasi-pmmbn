@@ -73,6 +73,23 @@ class DashboardTest extends TestCase
             ->assertViewHas('pendingActivationCount', 2);
     }
 
+    public function test_review_link_requires_activation_update_permission(): void
+    {
+        $activation = $this->makeActivation(MemberActivationStatus::PENDING);
+        $reviewUrl = route('admin.member-activations.edit', $activation);
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->givePermissionTo('member-activations.view');
+        $this->actingAs($user);
+        $this->get(route('admin.dashboard.index'))->assertOk()
+            ->assertSee($activation->full_name)
+            ->assertDontSee($reviewUrl, false);
+
+        $user->givePermissionTo('member-activations.update');
+        $this->get(route('admin.dashboard.index'))->assertOk()->assertSee($reviewUrl, false);
+    }
+
     public function test_user_without_articles_other_only_counts_own_published_articles(): void
     {
         /** @var User $user */
