@@ -65,7 +65,7 @@ Setelah semua terisi, ketuk **Lanjut**.
 1. Isi **NIM**.
 2. Pilih **Perguruan tinggi** dari daftar (bisa diketik untuk mencari).
    Jika kampus Anda tidak ada di daftar, pilih **Lainnya (tidak ada di daftar)**, lalu tulis nama kampus di kolom **Nama perguruan tinggi (Lainnya)** yang muncul.
-3. (Opsional) Unggah **Dokumen pendukung**: ketuk kotak **"Seret berkas ke sini atau klik untuk memilih"**, lalu pilih berkas dari HP. Berkas yang salah pilih bisa dibuang dengan **Remove file**.
+3. (Opsional) Unggah **Dokumen pendukung**: ketuk kotak **"Seret berkas ke sini atau klik untuk memilih"**, lalu pilih berkas dari HP. Setiap berkas tampil sebagai kotak berisi jenis berkasnya (misalnya PDF). Berkas yang salah pilih bisa dibuang dengan **Hapus berkas**.
 4. Ketuk **Daftar**. Tombol **Kembali** membawa Anda ke Langkah 1 tanpa menghapus isian.
 
 ![Memilih perguruan tinggi](images/pendaftaran/07-pilih-kampus.png) ![Data akademik dan dokumen pendukung](images/pendaftaran/08-data-akademik-terisi.png)

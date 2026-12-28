@@ -73,11 +73,13 @@ img {
     border: 1px solid #ccc;
     break-inside: avoid;
 }
-/* Screenshot HP: kecil dan berdampingan (tulis dua gambar di satu baris Markdown). */
+/* Screenshot HP: berdampingan (dua gambar di satu baris Markdown). Lebar tetap = skala sama untuk
+   semua screenshot (semuanya selebar layar 390 px); potongan yang panjang cukup lebih tinggi. */
 img[src*="pendaftaran/"]:not([src*="kta"]) {
     display: inline-block;
-    max-width: 6.2cm;
-    max-height: 12.5cm;
+    width: 5.8cm;
+    max-width: none;
+    max-height: none;
     margin: .2cm .4cm;
     vertical-align: top;
 }
