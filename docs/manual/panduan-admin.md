@@ -51,7 +51,7 @@ Setiap perubahan status dicatat di **Riwayat Status Verifikasi**: siapa yang mem
 
 ![Halaman login](images/admin/01-login.png)
 
-**Dashboard** menampilkan ringkasan: **Total Anggota**, **Aktivasi Pending**, **Perguruan Tinggi**, dan **Artikel Terbit**. Tabel **Aktivasi perlu ditindak** berisi pengajuan yang menunggu diperiksa. Klik ikon mata untuk membukanya, atau **Lihat semua** untuk ke menu Aktivasi Anggota.
+**Dashboard** menampilkan ringkasan: **Total Anggota**, **Aktivasi Pending**, **Perguruan Tinggi**, dan **Artikel Terbit**. Tabel **Aktivasi perlu ditindak** berisi pengajuan yang menunggu diperiksa. Klik ikon mata untuk membukanya (hanya tampil bagi akun dengan izin `member-activations.update`), atau **Lihat semua** untuk ke menu Aktivasi Anggota.
 
 ![Dashboard](images/admin/02-dashboard.png)
 
@@ -95,11 +95,10 @@ Menu: **Anggota → Aktivasi Anggota**.
 | Kebutuhan | Izin |
 |---|---|
 | Melihat daftar pengajuan | `member-activations.view` |
-| Membuka, menerima, dan menolak pengajuan | `member-activations.update` **dan** `members.update` (ikon Edit, tombol Simpan, dan hapus dokumen hanya tampil dengan izin `members.update`) |
-| Mencari di tabel saran anggota | `members.view` |
-| Menghapus pengajuan | `member-activations.delete` **dan** `members.delete` |
-
-Untuk operator yang memeriksa pendaftaran, berikan keempat izin anggota dan aktivasi tersebut sekaligus.
+| Membuka, menerima, dan menolak pengajuan | `member-activations.update` |
+| Menghapus pengajuan | `member-activations.delete` |
+| Mencari bebas di tabel saran anggota | `members.view` (tanpa izin ini, tabel saran hanya menampilkan anggota dengan NIM atau email yang sama) |
+| Membuka data anggota lewat tautan **Master Anggota** | `members.update` |
 
 ### Daftar pengajuan
 

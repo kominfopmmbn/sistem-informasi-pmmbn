@@ -25,7 +25,7 @@ Siapkan data berikut:
 ## Membuka Formulir Pendaftaran
 
 1. Buka situs PMMBN.
-2. Di **Beranda**, gulir ke bagian **Identitas Resmi Anggota**, lalu ketuk tombol **Aktivasi Sekarang**. Formulir juga bisa dibuka dari tautan **Verifikasi** di bagian bawah halaman (footer).
+2. Di **Beranda**, gulir ke bagian **Identitas Resmi Anggota**, lalu ketuk tombol **Aktivasi Sekarang**. Formulir juga bisa dibuka dari tautan **Pendaftaran** di bagian bawah halaman (footer).
 
 Halaman **Kartu Tanda Anggota** akan terbuka. Formulirnya terdiri dari dua langkah: **(1) Data Diri** dan **(2) Data Akademik**.
 
