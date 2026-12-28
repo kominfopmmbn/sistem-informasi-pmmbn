@@ -7,13 +7,10 @@ var memberSupportingPreviewTemplate = `<div class="dz-preview dz-file-preview">
 <div class="dz-details">
   <div class="dz-thumbnail">
     <img data-dz-thumbnail>
-    <span class="dz-nopreview">No preview</span>
+    <span class="dz-nopreview"></span>
     <div class="dz-success-mark"></div>
     <div class="dz-error-mark"></div>
     <div class="dz-error-message"><span data-dz-errormessage></span></div>
-    <div class="progress">
-      <div class="progress-bar progress-bar-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" data-dz-uploadprogress></div>
-    </div>
   </div>
   <div class="dz-filename" data-dz-name></div>
   <div class="dz-size" data-dz-size></div>
@@ -59,6 +56,10 @@ $(function () {
         maxFilesize: maxFilesizeMb,
         acceptedFiles: acceptedFiles,
         addRemoveLinks: true,
+        dictRemoveFile: 'Hapus berkas',
+        dictFileTooBig: 'Berkas terlalu besar ({{filesize}} MB). Maksimal {{maxFilesize}} MB.',
+        dictInvalidFileType: 'Jenis berkas ini tidak diizinkan.',
+        dictMaxFilesExceeded: 'Maksimal {{maxFiles}} berkas per pengiriman.',
         previewTemplate: memberSupportingPreviewTemplate,
         init: function () {
           if (this.hiddenFileInput && this.hiddenFileInput.parentNode) {
@@ -71,7 +72,13 @@ $(function () {
             });
             fileInput.files = dt.files;
           };
-          this.on('addedfile', syncInput);
+          this.on('addedfile', function (file) {
+            const label = file.previewElement && file.previewElement.querySelector('.dz-nopreview');
+            if (label) {
+              label.textContent = (file.name.split('.').pop() || '').toUpperCase();
+            }
+            syncInput();
+          });
           this.on('removedfile', syncInput);
         }
       });

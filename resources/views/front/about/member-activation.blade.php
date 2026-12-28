@@ -281,8 +281,8 @@
                                             </li>
                                         @endforeach
                                     </ul>
-                                @else
-                                    <p class="form-text text-body-secondary mb-0 mt-2">Belum ada dokumen pendukung.</p>
+                                @elseif ($memberActivation)
+                                    <p class="form-text text-body-secondary mb-0 mt-2">Belum ada dokumen pendukung tersimpan.</p>
                                 @endif
                             </div>
                         </div>

@@ -1,0 +1,106 @@
+@page {
+    size: A4;
+    margin: 2cm 2cm 2.2cm;
+    @bottom-center {
+        content: counter(page);
+        font: 9pt "Helvetica Neue", Arial, sans-serif;
+        color: #777;
+    }
+}
+
+@page :first {
+    margin: 0;
+    @bottom-center { content: none; }
+}
+
+body {
+    font: 10.5pt/1.6 "Helvetica Neue", Arial, sans-serif;
+    color: #222;
+    margin: 0;
+}
+
+/* Cover: satu halaman penuh tanpa nomor. */
+.cover {
+    height: 297mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    break-after: page;
+}
+.cover-logo { width: 4.5cm; border: 0; margin-bottom: 1.2cm; }
+.cover h1 { font-size: 28pt; margin: 0 0 .3cm; color: #6b0f0f; }
+.cover-subtitle { font-size: 14pt; margin: 0; color: #444; }
+.cover-date { margin-top: 2.5cm; color: #777; }
+
+/* Daftar isi di halaman sendiri. */
+.table-of-contents {
+    break-after: page;
+    list-style: none;
+    padding-left: 0;
+}
+.table-of-contents::before {
+    content: "Daftar Isi";
+    display: block;
+    font-size: 18pt;
+    font-weight: bold;
+    color: #6b0f0f;
+    margin-bottom: .5cm;
+}
+.table-of-contents ul { list-style: none; padding-left: 1.2em; }
+.table-of-contents a { color: #222; text-decoration: none; }
+.table-of-contents > li { margin-top: .25cm; font-weight: bold; }
+.table-of-contents > li li { font-weight: normal; }
+
+h2 {
+    break-before: page;
+    font-size: 17pt;
+    color: #6b0f0f;
+    border-bottom: 2px solid #6b0f0f;
+    padding-bottom: .15cm;
+}
+h3 { font-size: 13pt; color: #6b0f0f; margin-top: .8cm; break-after: avoid; }
+h4 { font-size: 11pt; break-after: avoid; }
+.heading-permalink { display: none; }
+
+img {
+    display: block;
+    max-width: 100%;
+    max-height: 21cm;
+    object-fit: contain;
+    margin: .3cm auto;
+    border: 1px solid #ccc;
+    break-inside: avoid;
+}
+/* Screenshot HP: berdampingan (dua gambar di satu baris Markdown). Lebar tetap = skala sama untuk
+   semua screenshot (semuanya selebar layar 390 px); potongan yang panjang cukup lebih tinggi. */
+img[src*="pendaftaran/"]:not([src*="kta"]) {
+    display: inline-block;
+    width: 5.8cm;
+    max-width: none;
+    max-height: none;
+    margin: .2cm .4cm;
+    vertical-align: top;
+}
+p:has(> img) { text-align: center; break-inside: avoid; }
+
+table { border-collapse: collapse; width: 100%; margin: .3cm 0; break-inside: avoid; }
+th, td { border: 1px solid #ccc; padding: .12cm .2cm; text-align: left; vertical-align: top; }
+th { background: #f7eded; }
+
+blockquote {
+    margin: .3cm 0;
+    padding: .2cm .4cm;
+    border: 1px solid #ecd58a;
+    border-radius: 4px;
+    background: #fff8e1;
+}
+blockquote p { margin: .1cm 0; }
+
+code { font-size: 9.5pt; background: #f3f3f3; padding: 0 .1cm; }
+a { color: #6b0f0f; }
+
+/* Keterangan gambar: paragraf miring tepat di bawah gambar. */
+p:has(> img) + p > em:only-child { display: block; text-align: center; font-size: 9pt; color: #666; margin-top: -.2cm; }
+img[src*="kta"] { max-width: 11cm; border: 0; }

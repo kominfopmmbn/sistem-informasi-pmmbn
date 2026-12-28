@@ -70,7 +70,7 @@
                             <td>
                                 <div class="d-flex flex-column gap-2">
                                     {!! $item->currentStatus?->status_badge ?? '—' !!}
-                                    @if ($item->currentStatus?->isAccepted() && $item->member)
+                                    @if ($item->currentStatus?->isAccepted() && $item->member && auth()->user()->can('members.update'))
                                         <a href="{{ route('admin.members.edit', ['member' => $item->member]) }}"
                                             class="btn btn-sm p-0m-0" title="Lihat Anggota">
                                             Master Anggota
@@ -80,13 +80,13 @@
                                 </div>
                             </td>
                             <td class="text-end">
-                                @can('members.update')
+                                @can('member-activations.update')
                                     <a href="{{ route('admin.member-activations.edit', ['member_activation' => $item]) }}"
                                         class="btn btn-sm btn-icon btn-text-secondary" title="Edit">
                                         <i class="icon-base bx bx-edit-alt"></i>
                                     </a>
                                 @endcan
-                                @can('members.delete')
+                                @can('member-activations.delete')
                                     <form action="{{ route('admin.member-activations.destroy', ['member_activation' => $item]) }}" method="POST"
                                         class="d-inline" onsubmit="return confirm('Hapus Aktivasi Anggota Ini?');">
                                         @csrf

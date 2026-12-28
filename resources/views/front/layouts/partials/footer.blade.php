@@ -36,13 +36,8 @@
                         </a>
                     </li>
                     <li class="mb-2">
-                        <a href="#" class="text-white-50 text-decoration-none">
-                            Pendaftaran
-                        </a>
-                    </li>
-                    <li class="mb-2">
                         <a href="{{ route('about.member-activation.index') }}" class="text-white-50 text-decoration-none">
-                            Verifikasi
+                            Pendaftaran
                         </a>
                     </li>
                     <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">FAQ</a></li>

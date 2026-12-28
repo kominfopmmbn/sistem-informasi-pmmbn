@@ -1408,6 +1408,18 @@ footer .bi:hover {
     border-color: #ff3e1d;
 }
 
+/* Bingkai bulat dipegang pembungkus; kotak Select2 di dalamnya tidak ikut menggambar border saat dibuka/fokus. */
+.page-card-member .select2-primary .select2-container--default .select2-selection {
+    border: 0;
+    box-shadow: none;
+    background-color: transparent;
+}
+
+.page-card-member .select2-primary > div > div:focus-within,
+.page-card-member .select2-primary > div > div:has(.select2-container--open) {
+    border-color: var(--brand-color);
+}
+
 select.form-select.form-select-custom {
     border: 0;
 }
