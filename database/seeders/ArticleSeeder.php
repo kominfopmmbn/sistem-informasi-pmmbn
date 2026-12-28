@@ -31,19 +31,32 @@ class ArticleSeeder extends Seeder
         $allTagSlugs = $tagIds->keys()->all();
         $maxTags = min(3, count($allTagSlugs));
 
+        // Judul & isi contoh berbahasa Indonesia (faker hanya punya teks lorem ipsum).
+        $activities = ['Diskusi', 'Seminar', 'Kajian', 'Pelatihan', 'Dialog Lintas Iman', 'Sarasehan', 'Bakti Sosial'];
+        $themes = ['Moderasi Beragama', 'Bela Negara', 'Toleransi Antarmahasiswa', 'Wawasan Kebangsaan', 'Literasi Digital', 'Kepemimpinan Mahasiswa'];
+        $cities = ['Surabaya', 'Malang', 'Yogyakarta', 'Bandung', 'Semarang', 'Makassar', 'Medan', 'Jakarta', 'Palembang', 'Mataram'];
+        $sentences = [
+            'Kegiatan ini diikuti mahasiswa dari berbagai perguruan tinggi.',
+            'Peserta diajak berdiskusi tentang cara menjaga kerukunan di lingkungan kampus.',
+            'Narasumber menekankan pentingnya sikap moderat dalam kehidupan beragama.',
+            'Acara ditutup dengan penyusunan rencana tindak lanjut di setiap kampus.',
+            'Panitia berharap kegiatan serupa dapat digelar secara rutin.',
+            'Mahasiswa diharapkan menjadi teladan dalam merawat persatuan bangsa.',
+        ];
+
         for ($i = 0; $i < 50; $i++) {
-            $title = rtrim(fake()->sentence(fake()->numberBetween(4, 8)), '.');
+            $title = fake()->randomElement($activities).' '.fake()->randomElement($themes).' di '.fake()->randomElement($cities);
             $slug = Str::slug($title).'-'.$i;
             $categoryId = (int) $categories[fake()->randomElement($categorySlugs)];
             $isDraft = fake()->boolean(30);
             $publishedAt = $isDraft
                 ? null
                 : fake()->dateTimeBetween('-90 days', 'now');
-            $subtitle = fake()->boolean(70) ? rtrim(fake()->sentence(fake()->numberBetween(5, 12)), '.') : null;
+            $subtitle = fake()->boolean(70) ? rtrim(fake()->randomElement($sentences), '.') : null;
             $author = fake()->boolean(80) ? fake()->name() : null;
             $content = collect(range(1, fake()->numberBetween(1, 3)))
-                ->map(function () {
-                    return '<p>'.e(fake()->paragraph()).'</p>';
+                ->map(function () use ($sentences) {
+                    return '<p>'.e(implode(' ', fake()->randomElements($sentences, 3))).'</p>';
                 })
                 ->implode('');
             $tagCount = fake()->numberBetween(1, $maxTags);
