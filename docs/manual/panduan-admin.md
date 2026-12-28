@@ -148,7 +148,7 @@ Jika NIM pengajuan juga dipakai pengajuan lain, muncul kotak kuning **"NIM ini j
 ### Menolak pengajuan
 
 1. Klik **Tolak**.
-2. Tulis **Alasan ditolak** dengan jelas. Alasan ini dikirim ke email pendaftar.
+2. Tulis **Alasan ditolak** dengan jelas dan singkat (maksimal 255 karakter). Alasan ini dikirim ke email pendaftar.
 3. Klik **Tolak**, lalu konfirmasi.
 
 Pendaftar menerima email penolakan berisi tombol **Aktivasi Ulang**. Bila ia mengirim ulang, pengajuan kembali berstatus *Menunggu Verifikasi*.
@@ -312,7 +312,7 @@ Data wilayah Indonesia sudah terisi lengkap dan dipakai oleh formulir pendaftara
 | Pesan | Arti dan solusi |
 |---|---|
 | Perguruan tinggi belum punya Pimpinan wilayah — atur di data perguruan tinggi. | Kampus pendaftar belum masuk PW. Atur di **Pimpinan Wilayah → Kelola kampus**. |
-| Lengkapi semua data anggota (kecuali dokumen pendukung) terlebih dahulu sebelum menerima aktivasi. | Ada kolom wajib yang kosong. Lengkapi di form pengajuan, **Simpan**, lalu **Terima**. |
+| Lengkapi semua data anggota (kecuali dokumen pendukung) terlebih dahulu sebelum menerima aktivasi. | Ada kolom wajib yang kosong. Pesan ini juga muncul bila pendaftar memilih kampus **"Lainnya"**: pilih kampus yang terdaftar di kolom **Perguruan tinggi**. Lengkapi di form pengajuan, **Simpan**, lalu **Terima**. |
 | NIM atau email sudah dipakai anggota lain (termasuk yang terhapus)… | Pilih anggota tersebut di tabel saran bila orang yang sama, atau perbaiki NIM/email. |
 | Pengajuan ini sudah berubah atau sudah diproses. Periksa kembali data terbaru sebelum memutuskan. | Pendaftar mengirim ulang atau operator lain sudah memproses. Periksa data terbaru, lalu proses lagi. |
 | Provinsi tidak dapat dihapus karena masih memiliki kota/kabupaten. | Hapus atau pindahkan dulu wilayah di bawahnya. |

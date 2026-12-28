@@ -342,8 +342,11 @@ async function admin(browser) {
 }
 
 const mode = process.argv[2] ?? 'all';
-// --lang: format kolom tanggal mengikuti bahasa browser (dd/mm/yyyy), seperti HP berbahasa Indonesia.
-const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=id-ID'] });
+if (!['pendaftaran', 'admin', 'all'].includes(mode)) {
+    console.error(`Mode tidak dikenal: ${mode}. Pakai pendaftaran, admin, atau all.`);
+    process.exit(1);
+}
+const browser = await chromium.launch({ channel: 'chrome' });
 try {
     if (mode === 'pendaftaran' || mode === 'all') {
         await pendaftaran(browser);

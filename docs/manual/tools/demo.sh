@@ -41,10 +41,17 @@ case "${1:-}" in
     shots)
         # Nyalakan server sementara, ambil screenshot (pendaftaran|admin|all), lalu matikan server.
         guard
+        if curl -s -o /dev/null http://127.0.0.1:8123/; then
+            echo "Port 8123 sudah dipakai aplikasi lain. Matikan dulu, supaya screenshot tidak diambil dari aplikasi yang salah." >&2
+            exit 1
+        fi
         (cd "$ROOT/public" && exec php -S 127.0.0.1:8123 "$ROOT/docs/manual/tools/router.php" > "$DEMO/serve.log" 2>&1) &
         SERVER_PID=$!
         trap 'kill $SERVER_PID 2>/dev/null' EXIT
-        until curl -s -o /dev/null http://127.0.0.1:8123/; do sleep 0.5; done
+        until curl -s -o /dev/null http://127.0.0.1:8123/; do
+            kill -0 $SERVER_PID 2>/dev/null || { echo "Server demo gagal jalan, lihat $DEMO/serve.log (sudah menjalankan 'reset'?)." >&2; exit 1; }
+            sleep 0.5
+        done
         (cd "$ROOT/docs/manual/tools" && node screenshots.mjs "${2:-all}")
         ;;
     *)
