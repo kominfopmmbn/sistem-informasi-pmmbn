@@ -12,7 +12,7 @@ const MANUAL = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LOG = join(MANUAL, '.demo/storage/logs/laravel.log');
 const ADMIN = { email: 'admin@contoh.test', password: 'ManualDemo2026!' };
 
-const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'id-ID' };
 const DESKTOP = { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 };
 
 // Semua data fiktif. Andi sengaja memakai NIM yang sama dengan Budi untuk menampilkan peringatan NIM ganda.
@@ -31,6 +31,22 @@ function imageDir(name) {
 async function shot(target, dir, name, options = {}) {
     await target.screenshot({ path: join(dir, `${name}.png`), animations: 'disabled', ...options });
     console.log(`  ${name}.png`);
+}
+
+/** Gulir sampai elemen tepat di bawah navbar sticky (scrollIntoView menaruhnya di balik navbar). */
+async function scrollBelowNavbar(page, locator) {
+    await locator.evaluate((el) => {
+        const navbar = document.querySelector('.main-navbar')?.offsetHeight ?? 0;
+        window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - navbar - 16);
+    });
+}
+
+/** Potong satu bagian halaman selebar layar penuh (jarak tepi tetap terlihat, skala sama dengan screenshot lain). */
+async function sectionShot(page, locator, dir, name) {
+    const top = await locator.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const { height } = await locator.boundingBox();
+    const width = page.viewportSize().width;
+    await shot(page, dir, name, { fullPage: true, clip: { x: 0, y: Math.max(0, top - 16), width, height: height + 32 }, style: '.main-navbar { visibility: hidden; }' });
 }
 
 /** Buka Select2 milik <select id>, ketik query, dan pilih opsi yang memuat `text` (tanpa pilih bila pick=false). */
@@ -78,8 +94,9 @@ async function register(browser, applicant, dir) {
     if (dir) {
         await page.goto(`${BASE}/`);
         const cta = page.getByRole('link', { name: 'Aktivasi Sekarang' });
-        await cta.scrollIntoViewIfNeeded();
-        await page.evaluate(() => window.scrollBy(0, -200));
+        await scrollBelowNavbar(page, cta.locator('xpath=ancestor::section'));
+        await page.waitForLoadState('networkidle');
+        await page.waitForTimeout(500);
         await snap('01-beranda-aktivasi');
     }
 
@@ -87,7 +104,7 @@ async function register(browser, applicant, dir) {
     const form = page.locator('#member-form');
 
     if (dir) {
-        await form.scrollIntoViewIfNeeded();
+        await scrollBelowNavbar(page, form);
         await snap('02-form-data-diri');
         await page.click('#btn-step-next');
         await page.waitForTimeout(600);
@@ -111,7 +128,7 @@ async function register(browser, applicant, dir) {
         await select2(page, 'member_village_code', 'ketintang', 'KETINTANG', false);
         await snap('05-pilih-desa');
         await page.locator('.select2-results__option', { hasText: 'KETINTANG' }).first().click();
-        await snap('06-data-diri-terisi', form);
+        await sectionShot(page, form, dir, '06-data-diri-terisi');
     } else {
         await select2(page, 'member_village_code', 'ketintang', 'KETINTANG');
     }
@@ -134,7 +151,7 @@ async function register(browser, applicant, dir) {
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#member-supporting-dropzone')]);
     await chooser.setFiles(document);
     await page.waitForTimeout(500);
-    await snap('08-data-akademik-terisi', form);
+    if (dir) await sectionShot(page, form, dir, '08-data-akademik-terisi');
 
     const offset = logSize();
     await page.click('#btn-register');
@@ -325,7 +342,8 @@ async function admin(browser) {
 }
 
 const mode = process.argv[2] ?? 'all';
-const browser = await chromium.launch({ channel: 'chrome' });
+// --lang: format kolom tanggal mengikuti bahasa browser (dd/mm/yyyy), seperti HP berbahasa Indonesia.
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=id-ID'] });
 try {
     if (mode === 'pendaftaran' || mode === 'all') {
         await pendaftaran(browser);

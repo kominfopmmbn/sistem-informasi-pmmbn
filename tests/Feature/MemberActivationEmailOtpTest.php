@@ -114,4 +114,10 @@ class MemberActivationEmailOtpTest extends TestCase
             '_old_input' => ['email' => self::EMAIL],
         ])->get(route('about.member-activation.index'))->assertOk()->assertSee('let isVerfiedEmail = true;', false);
     }
+
+    public function test_new_registration_form_has_no_saved_documents_notice(): void
+    {
+        // Pendaftar baru belum punya dokumen tersimpan; pesan "belum ada" hanya membingungkan saat berkas baru dipilih.
+        $this->get(route('about.member-activation.index'))->assertOk()->assertDontSee('Belum ada dokumen pendukung');
+    }
 }
