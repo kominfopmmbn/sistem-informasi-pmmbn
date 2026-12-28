@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Perkakas screenshot manual book (terpisah dari aplikasi).",
+  "dependencies": {
+    "playwright": "^1.57.0"
+  }
+}

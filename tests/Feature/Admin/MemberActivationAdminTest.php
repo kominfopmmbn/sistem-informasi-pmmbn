@@ -218,6 +218,43 @@ class MemberActivationAdminTest extends TestCase
         $this->get($url)->assertOk()->assertJsonFragment(['full_name' => 'Rahasia'])->assertDontSee('Alamat rahasia');
     }
 
+    public function test_review_actions_follow_activation_permissions(): void
+    {
+        Notification::fake();
+        $attributes = $this->completeActivationAttributes();
+        $pending = MemberActivation::query()->create($attributes);
+        $this->reviewed($pending);
+        $accepted = MemberActivation::query()->create([...$attributes, 'nim' => 'NIM-ACC-1', 'email' => 'acc@example.test']);
+        $this->actingAsAdministrator();
+        $this->patch(route('admin.member-activations.accept', $accepted), $this->reviewed($accepted))->assertSessionHasNoErrors();
+
+        $editUrl = route('admin.member-activations.edit', ['member_activation' => $pending]);
+        $destroyUrl = route('admin.member-activations.destroy', ['member_activation' => $pending]);
+        $saveButton = '<button type="submit" class="btn btn-primary">Simpan</button>';
+
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('member-activations.view');
+        $this->actingAs($viewer);
+        $this->get(route('admin.member-activations.index'))->assertOk()
+            ->assertDontSee($editUrl, false)
+            ->assertDontSee($destroyUrl, false)
+            ->assertDontSee('title="Lihat Anggota"', false);
+
+        $reviewer = User::factory()->create();
+        $reviewer->givePermissionTo(['member-activations.view', 'member-activations.update', 'member-activations.delete']);
+        $this->actingAs($reviewer);
+        $this->get(route('admin.member-activations.index'))->assertOk()
+            ->assertSee($editUrl, false)
+            ->assertSee($destroyUrl, false)
+            ->assertDontSee('title="Lihat Anggota"', false);
+        $this->get($editUrl)->assertOk()
+            ->assertSee($saveButton, false)
+            ->assertSee('class="btn btn-label-secondary">Batal</a>', false);
+
+        $reviewer->givePermissionTo('members.update');
+        $this->get(route('admin.member-activations.index'))->assertOk()->assertSee('title="Lihat Anggota"', false);
+    }
+
     public function test_edit_page_renders_for_admin(): void
     {
         /** @var User $user */
