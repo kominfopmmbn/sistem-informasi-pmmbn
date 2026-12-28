@@ -12,15 +12,15 @@
                     @csrf
                     <div class="mb-3">
                         <label for="otp" class="form-label">Kode OTP</label>
-                        <input type="text" class="form-control" id="otp" name="otp" required maxlength="6"
-                            autocomplete="off">
+                        <input type="text" class="form-control form-control-custom" id="otp" name="otp" required maxlength="6"
+                            inputmode="numeric" autocomplete="one-time-code">
                         <div class="invalid-feedback">
                             @error('otp')
                                 {{ $message }}
                             @enderror
                         </div>
                         <div class="form-text">
-                            Silahkan masukkan kode OTP yang telah dikirim ke email
+                            Silakan masukkan kode OTP yang telah dikirim ke email
                             <span class="fw-bold" id="email-for-verification"></span>.
                         </div>
                         <button type="button" disabled class="btn btn-link btn-sm text-decoration-none p-0 text-brand"
